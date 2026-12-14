@@ -1,32 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">PrimeiraApp</string>
+    <string name="app_name">Voluntariado</string>
+
+    <!-- Autenticação -->
+    <string name="login_brand_eyebrow">Gestão de Voluntariado</string>
     <string name="login_welcome">Bem-vindo</string>
-    <string name="login_subtitle">Inicia sessão ou cria uma conta para continuar</string>
+    <string name="login_subtitle">Inicia sessão para consultares turnos, gerires inscrições e atualizares a tua disponibilidade.</string>
     <string name="login_button">Entrar</string>
-    <string name="login_submitting">A iniciar sessão...</string>
+    <string name="login_submitting">A iniciar sessão…</string>
+    <string name="login_divider_or">ou</string>
     <string name="create_account_link">Criar conta</string>
     <string name="login_link">Já tenho uma conta</string>
+
+    <!-- Registo e Perfil Inicial -->
     <string name="register_title">Criar conta</string>
-    <string name="register_name_label">Nome</string>
+    <string name="register_subtitle">Preenche os teus dados para começares a colaborar nos turnos da equipa.</string>
+    <string name="register_name_label">Nome completo</string>
     <string name="register_email_label">Email</string>
     <string name="register_password_label">Palavra-passe</string>
     <string name="register_password_confirmation_label">Confirmar palavra-passe</string>
-    <string name="register_availability_label">Disponibilidade</string>
+    <string name="register_availability_label">Dia preferencial de disponibilidade</string>
+    <string name="register_profile_title">Completar perfil</string>
+    <string name="register_profile_subtitle">Confirma como queres ser identificado na equipa e indica o teu dia principal de disponibilidade.</string>
     <string-array name="opcoes_spinner">
-        <item>Segunda</item>
-        <item>Terça</item>
-        <item>Quarta</item>
-        <item>Quinta</item>
-        <item>Sexta</item>
-        <item>Sabado</item>
+        <item>Segunda-feira</item>
+        <item>Terça-feira</item>
+        <item>Quarta-feira</item>
+        <item>Quinta-feira</item>
+        <item>Sexta-feira</item>
+        <item>Sábado</item>
         <item>Domingo</item>
     </string-array>
-    <string name="register_name_hint">Nome completo</string>
-    <string name="register_continue">Continuar</string>
-    <string name="register_saving">A guardar...</string>
+    <string name="register_name_hint">Ex.: Ana Martins</string>
+    <string name="register_continue">Guardar e continuar</string>
+    <string name="register_saving">A guardar…</string>
     <string name="register_button">Criar conta</string>
-    <string name="register_submitting">A registar...</string>
+    <string name="register_submitting">A registar…</string>
     <string name="register_success">Perfil guardado com sucesso.</string>
     <string name="register_error">Não foi possível guardar o perfil. Tenta novamente.</string>
 
+    <!-- Dashboard / Home -->
+    <string name="home_greeting_default">Olá, Voluntário</string>
+    <string name="home_subtitle">Acompanha as escalas e gere a tua participação na equipa.</string>
+    <string name="home_summary_title">Resumo de hoje</string>
+    <string name="home_summary_loading">A verificar turnos disponíveis…</string>
+    <string name="home_summary_action">Abrir escala</string>
+    <string name="home_section_volunteering">Escalas e Horários</string>
+    <string name="home_section_community">Equipa e Conta</string>
+
+    <string name="home_schedules_title">Turnos e Escalas</string>
+    <string name="home_schedules_desc">Consulta o calendário mensal e gere as tuas inscrições em turnos abertos.</string>
+    <string name="home_schedules_action">Consultar turnos</string>
+
+    <string name="home_availability_title">Disponibilidade Semanal</string>
+    <string name="home_availability_desc">Assinala na grelha horária os dias e horas em que podes colaborar.</string>
+    <string name="home_availability_action">Definir disponibilidade</string>
+
+    <string name="home_birthdays_title">Aniversários da Equipa</string>
+    <string name="home_birthdays_desc">Gere os contactos para envio automático de parabéns no WhatsApp.</string>
+    <string name="home_birthdays_action">Gerir aniversários</string>
+
+    <string name="home_account_title">Perfil e Conta</string>
+    <string name="home_account_desc">Consulta os teus dados, atualiza o telemóvel ou termina a sessão.</string>
+    <string name="home_account_action">Gerir perfil</string>
+
+    <!-- Turnos e Calendário -->
+    <string name="schedule_title">Turnos e Escalas</string>
+    <string name="schedule_subtitle">Seleciona um dia no calendário para veres os turnos abertos.</string>
+    <string name="schedule_legend_subscribed">Inscrito</string>
+    <string name="schedule_legend_open">Com turnos abertos</string>
+    <string name="schedule_today_btn">Hoje</string>
+    <string name="schedule_section_shifts">Turnos do dia</string>
+    <string name="schedule_loading">A carregar turnos…</string>
+    <string name="schedule_empty">Não existem turnos abertos para este dia.</string>
+
+    <!-- Disponibilidade Semanal -->
+    <string name="disponibility_title">Disponibilidade Semanal</string>
+    <string name="disponibility_subtitle">Toca num bloco horário para assinalar ou remover a tua disponibilidade.</string>
+    <string name="disponibility_loading">A carregar disponibilidade…</string>
+
+    <!-- Aniversários -->
+    <string name="birthdays_title">Aniversários da Equipa</string>
+    <string name="birthdays_subtitle">Os aniversários ativos recebem parabéns automaticamente no grupo de WhatsApp às 08:00.</string>
+    <string name="birthdays_new_title">Novo aniversariante</string>
+    <string name="birthdays_list_title">Aniversários registados</string>
+
+    <!-- Conta -->
+    <string name="account_title">Perfil e Conta</string>
+    <string name="account_subtitle">Gere os teus dados de identificação e contacto na plataforma.</string>
+    <string name="account_phone_hint">Ex.: 912 345 678</string>
+    <string name="account_save_phone">Guardar telemóvel</string>
+    <string name="account_logout">Terminar sessão</string>
+    <string name="nav_back">Voltar</string>
 </resources>

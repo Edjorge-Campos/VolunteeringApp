@@ -46,6 +46,7 @@ public class RegisterActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_register);
+        com.example.primeiraapp.ui.SystemBarInsetsHelper.apply(this);
 
         nameInput = findViewById(R.id.registerName);
         emailInput = findViewById(R.id.registerEmail);
@@ -80,6 +81,10 @@ public class RegisterActivity extends AppCompatActivity {
 
         registerButton.setOnClickListener(view -> register());
         findViewById(R.id.loginLink).setOnClickListener(view -> finish());
+        android.view.View backBtn = findViewById(R.id.btnBackRegister);
+        if (backBtn != null) {
+            backBtn.setOnClickListener(view -> finish());
+        }
     }
 
     private void register() {

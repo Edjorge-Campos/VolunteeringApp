@@ -29,13 +29,14 @@ public class RegisterMenu extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_register_menu);
+        com.example.primeiraapp.ui.SystemBarInsetsHelper.apply(this);
 
         nameInput = findViewById(R.id.name);
         spinner = findViewById(R.id.spinner);
         saveButton = findViewById(R.id.btnSaveRegistration);
         String[] opcoes = getResources().getStringArray(R.array.opcoes_spinner);
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, opcoes);
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(this, R.layout.item_spinner_selected, opcoes);
+        adapter.setDropDownViewResource(R.layout.item_spinner_dropdown);
         spinner.setAdapter(adapter);
 
         saveButton.setOnClickListener(view -> saveProfile());

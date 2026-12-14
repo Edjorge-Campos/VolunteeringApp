@@ -1,10 +1,13 @@
 package com.example.primeiraapp;
 
+import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.util.Log;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.Button;
-import android.widget.CalendarView;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -14,20 +17,33 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.example.primeiraapp.data.ShiftCallback;
 import com.example.primeiraapp.data.ShiftRepository;
 import com.example.primeiraapp.model.Shift;
+import com.example.primeiraapp.ui.MonthCalendarView;
+import com.google.android.material.card.MaterialCardView;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.FirebaseFirestore;
+
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 public class SchedulePage extends AppCompatActivity {
 
     private static final String TAG = "SchedulePage";
+    private static final Locale PT_PT = new Locale("pt", "PT");
+
     private ShiftRepository shiftRepository;
     private FirebaseAuth firebaseAuth;
+    private MonthCalendarView calendarView;
     private LinearLayout shiftListContainer;
     private TextView emptyState;
+    private TextView selectedDayHeader;
+    private TextView shiftCountBadge;
     private final Set<String> subscribedShiftIds = new HashSet<>();
     private int selectedWeekday = -1;
     private boolean signupInProgress = false;
@@ -36,26 +52,100 @@ public class SchedulePage extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_schedule_page);
+        com.example.primeiraapp.ui.SystemBarInsetsHelper.apply(this);
 
         shiftRepository = new ShiftRepository();
         firebaseAuth = FirebaseAuth.getInstance();
-        CalendarView calendarView = findViewById(R.id.scheduleCalendar);
+        calendarView = findViewById(R.id.scheduleCalendar);
         shiftListContainer = findViewById(R.id.shiftListContainer);
         emptyState = findViewById(R.id.emptyState);
+        selectedDayHeader = findViewById(R.id.selectedDayHeader);
+        shiftCountBadge = findViewById(R.id.shiftCountBadge);
+
+        View backBtn = findViewById(R.id.btnBackSchedule);
+        if (backBtn != null) {
+            backBtn.setOnClickListener(v -> finish());
+        }
 
         calendarView.setOnDateChangeListener((view, year, month, dayOfMonth) -> {
+            updateSelectedDateHeader(year, month, dayOfMonth);
             int diaDaSemana = toWeekday(year, month, dayOfMonth);
             selectedWeekday = diaDaSemana;
             loadShiftsForWeekday(diaDaSemana);
         });
 
         Calendar today = Calendar.getInstance();
+        updateSelectedDateHeader(
+                today.get(Calendar.YEAR),
+                today.get(Calendar.MONTH),
+                today.get(Calendar.DAY_OF_MONTH)
+        );
         selectedWeekday = toWeekday(
                 today.get(Calendar.YEAR),
                 today.get(Calendar.MONTH),
                 today.get(Calendar.DAY_OF_MONTH)
         );
         loadShiftsForWeekday(selectedWeekday);
+        refreshCalendarIndicators();
+    }
+
+    private void updateSelectedDateHeader(int year, int month, int dayOfMonth) {
+        if (selectedDayHeader == null) {
+            return;
+        }
+        Calendar selected = Calendar.getInstance();
+        selected.set(year, month, dayOfMonth);
+        SimpleDateFormat fmt = new SimpleDateFormat("EEEE, d 'de' MMM", PT_PT);
+        selectedDayHeader.setText("Turnos · " + fmt.format(selected.getTime()));
+    }
+
+    private void refreshCalendarIndicators() {
+        if (calendarView == null) {
+            return;
+        }
+        FirebaseFirestore.getInstance()
+                .collection("turnos")
+                .whereEqualTo("Status", "open")
+                .get()
+                .addOnSuccessListener(snapshot -> {
+                    List<Shift> allOpenShifts = shiftRepository.DocsParaTurnos(snapshot);
+                    Set<Integer> openWeekdays = new HashSet<>();
+                    for (Shift s : allOpenShifts) {
+                        if (s.getDiaDaSemana() >= 1 && s.getDiaDaSemana() <= 7) {
+                            openWeekdays.add(s.getDiaDaSemana());
+                        }
+                    }
+
+                    FirebaseUser currentUser = firebaseAuth.getCurrentUser();
+                    if (currentUser == null || allOpenShifts.isEmpty()) {
+                        calendarView.setShiftIndicators(openWeekdays, Collections.emptySet());
+                        return;
+                    }
+
+                    Set<Integer> userSubscribedDays = new HashSet<>();
+                    final int[] remaining = {allOpenShifts.size()};
+                    for (Shift shift : allOpenShifts) {
+                        shiftRepository.verificarInscricao(shift.getId(), currentUser.getUid())
+                                .addOnSuccessListener(doc -> {
+                                    if (doc.exists()) {
+                                        userSubscribedDays.add(shift.getDiaDaSemana());
+                                    }
+                                    remaining[0]--;
+                                    if (remaining[0] == 0) {
+                                        calendarView.setShiftIndicators(openWeekdays, userSubscribedDays);
+                                    }
+                                })
+                                .addOnFailureListener(err -> {
+                                    remaining[0]--;
+                                    if (remaining[0] == 0) {
+                                        calendarView.setShiftIndicators(openWeekdays, userSubscribedDays);
+                                    }
+                                });
+                    }
+                })
+                .addOnFailureListener(error ->
+                        Log.w(TAG, "Não foi possível carregar indicadores mensais", error)
+                );
     }
 
     private int toWeekday(int year, int month, int dayOfMonth) {
@@ -69,7 +159,10 @@ public class SchedulePage extends AppCompatActivity {
         Log.d(TAG, "A carregar turnos para DiaDaSemana=" + diaDaSemana);
         selectedWeekday = diaDaSemana;
         shiftListContainer.removeAllViews();
-        emptyState.setText("A carregar turnos...");
+        if (shiftCountBadge != null) {
+            shiftCountBadge.setVisibility(View.GONE);
+        }
+        emptyState.setText("A carregar turnos…");
         emptyState.setVisibility(View.VISIBLE);
         subscribedShiftIds.clear();
 
@@ -124,6 +217,9 @@ public class SchedulePage extends AppCompatActivity {
         shiftListContainer.removeAllViews();
 
         if (shifts == null || shifts.isEmpty()) {
+            if (shiftCountBadge != null) {
+                shiftCountBadge.setVisibility(View.GONE);
+            }
             emptyState.setText("Não existem turnos abertos para este dia.");
             emptyState.setVisibility(View.VISIBLE);
             return;
@@ -131,38 +227,80 @@ public class SchedulePage extends AppCompatActivity {
 
         emptyState.setVisibility(View.GONE);
 
-        for (Shift shift : shifts) {
-            LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.VERTICAL);
-            row.setPadding(16, 16, 16, 16);
+        List<Shift> orderedShifts = new ArrayList<>(shifts);
+        Collections.sort(orderedShifts, (a, b) -> {
+            String startA = a.getInicio() == null ? "" : a.getInicio();
+            String startB = b.getInicio() == null ? "" : b.getInicio();
+            return startA.compareTo(startB);
+        });
 
-            TextView shiftInfo = new TextView(this);
-            String statusText = shift.getStatus() == null ? "desconhecido" : shift.getStatus();
-            String info = "Hora: " + shift.getInicio() + "\nEstado: " + statusText;
-            shiftInfo.setText(info);
+        if (shiftCountBadge != null) {
+            int total = orderedShifts.size();
+            shiftCountBadge.setText(total == 1 ? "1 turno" : total + " turnos");
+            shiftCountBadge.setVisibility(View.VISIBLE);
+        }
 
-            LinearLayout actionRow = new LinearLayout(this);
-            actionRow.setOrientation(LinearLayout.HORIZONTAL);
-            actionRow.setLayoutParams(new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT));
+        LayoutInflater inflater = LayoutInflater.from(this);
 
-            Button primaryButton = new Button(this);
-            Button cancelButton = new Button(this);
+        for (Shift shift : orderedShifts) {
+            View cardView = inflater.inflate(R.layout.item_shift_card, shiftListContainer, false);
+            MaterialCardView cardRoot = cardView.findViewById(R.id.shiftCardRoot);
+            FrameLayout iconContainer = cardView.findViewById(R.id.shiftIconContainer);
+            ImageView shiftIcon = cardView.findViewById(R.id.shiftIcon);
+            TextView tvShiftTime = cardView.findViewById(R.id.tvShiftTime);
+            TextView tvShiftSubtitle = cardView.findViewById(R.id.tvShiftSubtitle);
+            TextView tvStatusBadge = cardView.findViewById(R.id.tvShiftStatusBadge);
+            Button primaryButton = cardView.findViewById(R.id.btnShiftPrimary);
+            Button cancelButton = cardView.findViewById(R.id.btnShiftCancel);
+
+            String startHour = (shift.getInicio() == null || shift.getInicio().trim().isEmpty())
+                    ? "--:--"
+                    : shift.getInicio().trim();
+            tvShiftTime.setText("Início às " + startHour);
+            tvShiftSubtitle.setText("Turno semanal · " + formatWeekdayName(shift.getDiaDaSemana()));
+
             boolean alreadySubscribed = currentUserId != null && subscribedSet.contains(shift.getId());
+            boolean isOpen = shift.isOpen();
+
             if (alreadySubscribed) {
-                primaryButton.setText("Inscrito");
-                primaryButton.setEnabled(false);
+                tvStatusBadge.setText("✓ Inscrito");
+                tvStatusBadge.setBackgroundResource(R.drawable.bg_badge_subscribed);
+                tvStatusBadge.setTextColor(getResources().getColor(R.color.status_subscribed_text));
+                cardRoot.setStrokeColor(getResources().getColor(R.color.status_subscribed_stroke));
+                iconContainer.setBackgroundResource(R.drawable.bg_icon_badge_emerald);
+                shiftIcon.setImageTintList(ColorStateList.valueOf(getResources().getColor(R.color.primary)));
+
+                primaryButton.setVisibility(View.GONE);
                 cancelButton.setText("Cancelar inscrição");
                 cancelButton.setVisibility(View.VISIBLE);
-            } else if (currentUserId == null) {
-                primaryButton.setText("Inscrever-me");
+            } else if (!isOpen) {
+                tvStatusBadge.setText("Encerrado");
+                tvStatusBadge.setBackgroundResource(R.drawable.bg_badge_closed);
+                tvStatusBadge.setTextColor(getResources().getColor(R.color.on_error_container));
+                iconContainer.setBackgroundResource(R.drawable.bg_icon_badge_neutral);
+                shiftIcon.setImageTintList(ColorStateList.valueOf(getResources().getColor(R.color.text_secondary)));
+
+                primaryButton.setText("Turno encerrado");
                 primaryButton.setEnabled(false);
-                cancelButton.setText("Cancelar inscrição");
+                primaryButton.setVisibility(View.VISIBLE);
+                cancelButton.setVisibility(View.GONE);
+            } else if (currentUserId == null) {
+                tvStatusBadge.setText("Disponível");
+                tvStatusBadge.setBackgroundResource(R.drawable.bg_badge_available);
+                tvStatusBadge.setTextColor(getResources().getColor(R.color.status_available_text));
+
+                primaryButton.setText("Inicia sessão para te inscreveres");
+                primaryButton.setEnabled(false);
+                primaryButton.setVisibility(View.VISIBLE);
                 cancelButton.setVisibility(View.GONE);
             } else {
+                tvStatusBadge.setText("Disponível");
+                tvStatusBadge.setBackgroundResource(R.drawable.bg_badge_available);
+                tvStatusBadge.setTextColor(getResources().getColor(R.color.status_available_text));
+
                 primaryButton.setText("Inscrever-me");
-                cancelButton.setText("Cancelar inscrição");
+                primaryButton.setEnabled(true);
+                primaryButton.setVisibility(View.VISIBLE);
                 cancelButton.setVisibility(View.GONE);
             }
 
@@ -188,11 +326,20 @@ public class SchedulePage extends AppCompatActivity {
                 cancelSignup(shiftId, uid, cancelButton);
             });
 
-            actionRow.addView(primaryButton);
-            actionRow.addView(cancelButton);
-            row.addView(shiftInfo);
-            row.addView(actionRow);
-            shiftListContainer.addView(row);
+            shiftListContainer.addView(cardView);
+        }
+    }
+
+    private String formatWeekdayName(int weekday) {
+        switch (weekday) {
+            case 1: return "Segunda-feira";
+            case 2: return "Terça-feira";
+            case 3: return "Quarta-feira";
+            case 4: return "Quinta-feira";
+            case 5: return "Sexta-feira";
+            case 6: return "Sábado";
+            case 7: return "Domingo";
+            default: return "Horário regular";
         }
     }
 
@@ -209,13 +356,14 @@ public class SchedulePage extends AppCompatActivity {
         }
 
         actionButton.setEnabled(false);
-        actionButton.setText("A processar...");
+        actionButton.setText("A confirmar inscrição…");
 
         shiftRepository.inscreverUtilizador(shiftId, userId)
                 .addOnSuccessListener(unused -> {
                     subscribedShiftIds.add(shiftId);
                     Toast.makeText(this, "Inscrição efetuada com sucesso.", Toast.LENGTH_SHORT).show();
                     loadShiftsForWeekday(selectedWeekday);
+                    refreshCalendarIndicators();
                 })
                 .addOnFailureListener(error -> {
                     actionButton.setEnabled(true);
@@ -235,13 +383,14 @@ public class SchedulePage extends AppCompatActivity {
         }
 
         actionButton.setEnabled(false);
-        actionButton.setText("A cancelar...");
+        actionButton.setText("A cancelar…");
 
         shiftRepository.cancelarInscricao(shiftId, userId)
                 .addOnSuccessListener(unused -> {
                     subscribedShiftIds.remove(shiftId);
                     Toast.makeText(this, "Inscrição cancelada com sucesso.", Toast.LENGTH_SHORT).show();
                     loadShiftsForWeekday(selectedWeekday);
+                    refreshCalendarIndicators();
                 })
                 .addOnFailureListener(error -> {
                     actionButton.setEnabled(true);

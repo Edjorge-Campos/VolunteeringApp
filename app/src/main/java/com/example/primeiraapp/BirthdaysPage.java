@@ -2,10 +2,15 @@ package com.example.primeiraapp;
 
 import android.app.AlertDialog;
 import android.app.DatePickerDialog;
+import android.content.res.ColorStateList;
+import android.graphics.Typeface;
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -44,6 +49,7 @@ public class BirthdaysPage extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_birthdays_page);
+        com.example.primeiraapp.ui.SystemBarInsetsHelper.apply(this);
 
         birthdayRepository = new BirthdayRepository();
         firebaseAuth = FirebaseAuth.getInstance();
@@ -55,6 +61,11 @@ public class BirthdaysPage extends AppCompatActivity {
         btnAddBirthday = findViewById(R.id.btnAddBirthday);
         emptyState = findViewById(R.id.birthdayEmptyState);
         listContainer = findViewById(R.id.birthdayListContainer);
+
+        View backBtn = findViewById(R.id.btnBackBirthdays);
+        if (backBtn != null) {
+            backBtn.setOnClickListener(v -> finish());
+        }
 
         btnPickDate.setOnClickListener(v -> openDatePicker());
         btnAddBirthday.setOnClickListener(v -> submitBirthday());
@@ -112,12 +123,12 @@ public class BirthdaysPage extends AppCompatActivity {
         }
 
         btnAddBirthday.setEnabled(false);
-        btnAddBirthday.setText("A guardar...");
+        btnAddBirthday.setText("A guardar…");
 
         birthdayRepository.adicionarAniversario(parsed, currentUser.getUid())
                 .addOnSuccessListener(docRef -> {
                     btnAddBirthday.setEnabled(true);
-                    btnAddBirthday.setText("Adicionar Aniversário");
+                    btnAddBirthday.setText("Adicionar aniversário");
                     inputName.setText("");
                     inputPhone.setText("");
                     inputDate.setText("");
@@ -126,14 +137,14 @@ public class BirthdaysPage extends AppCompatActivity {
                 })
                 .addOnFailureListener(error -> {
                     btnAddBirthday.setEnabled(true);
-                    btnAddBirthday.setText("Adicionar Aniversário");
+                    btnAddBirthday.setText("Adicionar aniversário");
                     Toast.makeText(this, "Erro ao guardar: " + error.getMessage(), Toast.LENGTH_LONG).show();
                 });
     }
 
     private void loadBirthdays() {
         listContainer.removeAllViews();
-        emptyState.setText("A carregar aniversários...");
+        emptyState.setText("A carregar aniversários…");
         emptyState.setVisibility(View.VISIBLE);
 
         birthdayRepository.carregarAniversarios(new BirthdayCallback() {
@@ -173,8 +184,9 @@ public class BirthdaysPage extends AppCompatActivity {
             );
             cardParams.setMargins(0, 0, 0, dpToPx(12));
             card.setLayoutParams(cardParams);
-            card.setRadius(dpToPx(12));
+            card.setRadius(dpToPx(16));
             card.setCardElevation(0f);
+            card.setCardBackgroundColor(getResources().getColor(R.color.surface));
             card.setStrokeWidth(dpToPx(1));
             card.setStrokeColor(getResources().getColor(R.color.card_stroke));
 
@@ -183,38 +195,118 @@ public class BirthdaysPage extends AppCompatActivity {
             int pad = dpToPx(16);
             content.setPadding(pad, pad, pad, pad);
 
+            // Linha superior: Ícone + Nome e Contacto + Badge de estado
+            LinearLayout headerRow = new LinearLayout(this);
+            headerRow.setOrientation(LinearLayout.HORIZONTAL);
+            headerRow.setGravity(Gravity.CENTER_VERTICAL);
+
+            FrameLayout iconBox = new FrameLayout(this);
+            LinearLayout.LayoutParams iconBoxParams = new LinearLayout.LayoutParams(dpToPx(44), dpToPx(44));
+            iconBox.setLayoutParams(iconBoxParams);
+            iconBox.setBackgroundResource(R.drawable.bg_icon_badge_amber);
+
+            ImageView icon = new ImageView(this);
+            FrameLayout.LayoutParams iconParams = new FrameLayout.LayoutParams(dpToPx(20), dpToPx(20), Gravity.CENTER);
+            icon.setLayoutParams(iconParams);
+            icon.setImageResource(R.drawable.ic_cake);
+            icon.setImageTintList(ColorStateList.valueOf(getResources().getColor(R.color.secondary)));
+            iconBox.addView(icon);
+
+            LinearLayout textCol = new LinearLayout(this);
+            textCol.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout.LayoutParams textColParams = new LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f
+            );
+            textColParams.setMargins(dpToPx(14), 0, dpToPx(10), 0);
+            textCol.setLayoutParams(textColParams);
+
             TextView title = new TextView(this);
-            title.setText("🎂 " + birthday.getNome() + " — " + birthday.getFormattedDate());
+            title.setText(birthday.getNome());
             title.setTextColor(getResources().getColor(R.color.text_primary));
             title.setTextSize(16f);
-            content.addView(title);
+            title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            textCol.addView(title);
 
-            TextView details = new TextView(this);
             String phoneLabel = (birthday.getTelefone() != null && !birthday.getTelefone().isEmpty())
                     ? birthday.getTelefone()
                     : birthday.getWhatsappId();
-            String statusLabel = birthday.isAtivo() ? "Envio automático ativo" : "Envio pausado";
-            details.setText("WhatsApp: " + phoneLabel + "\nEstado: " + statusLabel);
+            TextView details = new TextView(this);
+            details.setText(birthday.getFormattedDate() + " · " + phoneLabel);
             details.setTextColor(getResources().getColor(R.color.text_secondary));
             details.setTextSize(13f);
-            details.setPadding(0, dpToPx(6), 0, 0);
-            content.addView(details);
+            details.setPadding(0, dpToPx(2), 0, 0);
+            textCol.addView(details);
+
+            TextView statusBadge = new TextView(this);
+            statusBadge.setText(birthday.isAtivo() ? "Ativo" : "Pausado");
+            statusBadge.setTextSize(11f);
+            statusBadge.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            statusBadge.setPadding(dpToPx(10), dpToPx(5), dpToPx(10), dpToPx(5));
+            if (birthday.isAtivo()) {
+                statusBadge.setBackgroundResource(R.drawable.bg_badge_subscribed);
+                statusBadge.setTextColor(getResources().getColor(R.color.status_subscribed_text));
+            } else {
+                statusBadge.setBackgroundResource(R.drawable.bg_badge_warning);
+                statusBadge.setTextColor(getResources().getColor(R.color.status_warning_text));
+            }
+
+            headerRow.addView(iconBox);
+            headerRow.addView(textCol);
+            headerRow.addView(statusBadge);
+            content.addView(headerRow);
 
             boolean canManage = isAdmin || (currentUid != null && currentUid.equals(birthday.getCreatedBy()));
             if (canManage) {
+                View divider = new View(this);
+                LinearLayout.LayoutParams divParams = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, dpToPx(1)
+                );
+                divParams.setMargins(0, dpToPx(14), 0, dpToPx(12));
+                divider.setLayoutParams(divParams);
+                divider.setBackgroundColor(getResources().getColor(R.color.divider));
+                content.addView(divider);
+
                 LinearLayout actions = new LinearLayout(this);
                 actions.setOrientation(LinearLayout.HORIZONTAL);
-                actions.setPadding(0, dpToPx(10), 0, 0);
+                actions.setGravity(Gravity.END);
 
-                Button toggleButton = new Button(this);
-                toggleButton.setText(birthday.isAtivo() ? "Pausar" : "Ativar");
+                MaterialButton toggleButton = new MaterialButton(
+                        this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle
+                );
+                LinearLayout.LayoutParams toggleParams = new LinearLayout.LayoutParams(
+                        0, dpToPx(42), 1f
+                );
+                toggleParams.setMargins(0, 0, dpToPx(8), 0);
+                toggleButton.setLayoutParams(toggleParams);
+                toggleButton.setText(birthday.isAtivo() ? "Pausar envio" : "Ativar envio");
                 toggleButton.setAllCaps(false);
+                toggleButton.setTextSize(13f);
+                toggleButton.setInsetTop(0);
+                toggleButton.setInsetBottom(0);
+                toggleButton.setCornerRadius(dpToPx(10));
+                toggleButton.setBackgroundTintList(ColorStateList.valueOf(getResources().getColor(R.color.surface_subtle)));
+                toggleButton.setStrokeColor(ColorStateList.valueOf(getResources().getColor(R.color.input_stroke)));
+                toggleButton.setStrokeWidth(dpToPx(1));
+                toggleButton.setTextColor(getResources().getColor(R.color.text_primary));
                 toggleButton.setOnClickListener(v -> toggleBirthdayStatus(birthday, toggleButton));
 
-                Button deleteButton = new Button(this);
+                MaterialButton deleteButton = new MaterialButton(
+                        this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle
+                );
+                LinearLayout.LayoutParams deleteParams = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT, dpToPx(42)
+                );
+                deleteButton.setLayoutParams(deleteParams);
                 deleteButton.setText("Remover");
                 deleteButton.setAllCaps(false);
-                deleteButton.setTextColor(getResources().getColor(R.color.error));
+                deleteButton.setTextSize(13f);
+                deleteButton.setInsetTop(0);
+                deleteButton.setInsetBottom(0);
+                deleteButton.setCornerRadius(dpToPx(10));
+                deleteButton.setBackgroundTintList(ColorStateList.valueOf(getResources().getColor(R.color.error_container)));
+                deleteButton.setStrokeColor(ColorStateList.valueOf(getResources().getColor(R.color.error_stroke)));
+                deleteButton.setStrokeWidth(dpToPx(1));
+                deleteButton.setTextColor(getResources().getColor(R.color.on_error_container));
                 deleteButton.setOnClickListener(v -> confirmDelete(birthday));
 
                 actions.addView(toggleButton);

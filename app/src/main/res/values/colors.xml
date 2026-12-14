@@ -1,26 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Cores principais -->
-    <color name="primary">#F5C518</color>
-    <color name="on_primary">#17130A</color>
-    <color name="primary_container">#3B3210</color>
+    <!-- Superfícies neutras em cinza-carvão profundo (Material 3 Dark) -->
+    <color name="background">#121212</color>
+    <color name="surface">#1E1E1E</color>
+    <color name="surface_subtle">#171717</color>
+    <color name="surface_elevated">#262626</color>
+    <color name="surface_bright">#2F2F2F</color>
 
-    <!-- Cores secundárias -->
-    <color name="secondary">#2A9D78</color>
-    <color name="on_secondary">#071A14</color>
+    <!-- Bordas e divisores subtis -->
+    <color name="card_stroke">#2C2C2C</color>
+    <color name="input_stroke">#383838</color>
+    <color name="input_stroke_disabled">#262626</color>
+    <color name="divider">#262626</color>
 
-    <!-- Cores de fundo -->
-    <color name="background">#101418</color>
-    <color name="surface">#1A2027</color>
+    <!-- Cor de destaque principal: Verde Esmeralda / Menta -->
+    <color name="primary">#34D399</color>
+    <color name="primary_strong">#10B981</color>
+    <color name="on_primary">#052016</color>
+    <color name="primary_container">#132F25</color>
+    <color name="primary_container_stroke">#215240</color>
+    <color name="on_primary_container">#6EE7B7</color>
 
-    <!-- Cores de texto -->
-    <color name="text_primary">#F2F4F7</color>
-    <color name="text_secondary">#AAB4C0</color>
+    <!-- Cor de acento secundário: Âmbar / Dourado suave -->
+    <color name="secondary">#FBBF24</color>
+    <color name="on_secondary">#241902</color>
+    <color name="secondary_container">#2C2210</color>
+    <color name="secondary_container_stroke">#4F3C1A</color>
+    <color name="on_secondary_container">#FCD34D</color>
 
-    <!-- Cores de erro -->
-    <color name="error">#FF6B6B</color>
+    <!-- Hierarquia tipográfica -->
+    <color name="text_primary">#F5F5F5</color>
+    <color name="text_secondary">#A3A3A3</color>
+    <color name="text_tertiary">#737373</color>
+    <color name="text_disabled">#6B6B6B</color>
 
-    <!-- Cores extras -->
+    <!-- Estados semânticos: Inscrito, Disponível, Atenção/Pausado, Erro/Encerrado -->
+    <color name="status_subscribed_bg">#133126</color>
+    <color name="status_subscribed_stroke">#215742</color>
+    <color name="status_subscribed_text">#6EE7B7</color>
+
+    <color name="status_available_bg">#152836</color>
+    <color name="status_available_stroke">#23445C</color>
+    <color name="status_available_text">#7DD3FC</color>
+
+    <color name="status_warning_bg">#2D2210</color>
+    <color name="status_warning_stroke">#4F3B19</color>
+    <color name="status_warning_text">#FCD34D</color>
+
+    <color name="error">#F87171</color>
+    <color name="on_error">#2B080A</color>
+    <color name="error_container">#281517</color>
+    <color name="error_stroke">#522429</color>
+    <color name="on_error_container">#FCA5A5</color>
+
+    <!-- Utilitários -->
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
-    <color name="card_stroke">#34404C</color>
 </resources>

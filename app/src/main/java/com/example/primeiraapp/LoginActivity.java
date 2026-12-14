@@ -44,6 +44,7 @@ public class LoginActivity extends AppCompatActivity {
         }
 
         setContentView(R.layout.activity_login);
+        com.example.primeiraapp.ui.SystemBarInsetsHelper.apply(this);
         emailInput = findViewById(R.id.loginEmail);
         passwordInput = findViewById(R.id.loginPassword);
         emailLayout = findViewById(R.id.loginEmailLayout);
