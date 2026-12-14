@@ -20,6 +20,13 @@ local.properties
 # Ficheiros sensíveis e builds locais
 google-services.json
 app/google-services.json
+firebase-service-account.json
+whatsapp-bot/firebase-service-account.json
+whatsapp-bot/.env
+whatsapp-bot/data/
+whatsapp-bot/target/
 projeto_completo.txt
 app/build/
 build/
+Bday_Bot_WhatsApp.zip
+*.zip

@@ -8,7 +8,7 @@ import androidx.appcompat.app.AppCompatActivity;
 
 public class HomePage extends AppCompatActivity {
 
-    Button schedules, account, availability;
+    Button schedules, account, availability, birthdays;
 
 
     @Override
@@ -20,6 +20,7 @@ public class HomePage extends AppCompatActivity {
        schedules = findViewById(R.id.SchButton);
        account = findViewById(R.id.AccButton);
        availability = findViewById(R.id.dispButton);
+       birthdays = findViewById(R.id.BdayButton);
 
        schedules.setOnClickListener(view -> {
            Intent goToSchedules  = new Intent(HomePage.this, SchedulePage.class);
@@ -35,6 +36,11 @@ public class HomePage extends AppCompatActivity {
            Intent goToDisponibility = new Intent(HomePage.this, Disponibility.class);
            startActivity(goToDisponibility);
         });
+
+       birthdays.setOnClickListener(view -> {
+           Intent goToBirthdays = new Intent(HomePage.this, BirthdaysPage.class);
+           startActivity(goToBirthdays);
+       });
 
 
     }
