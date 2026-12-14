@@ -5,10 +5,6 @@ import com.example.primeiraapp.model.RegisterCredentials;
 import java.util.regex.Pattern;
 
 public final class RegisterCredentialsValidator {
-    private static final Pattern EMAIL_PATTERN = Pattern.compile(
-            "^[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}$",
-            Pattern.CASE_INSENSITIVE
-    );
     private static final Pattern UPPERCASE_PATTERN = Pattern.compile(".*[A-Z].*");
     private static final Pattern LOWERCASE_PATTERN = Pattern.compile(".*[a-z].*");
     private static final Pattern DIGIT_PATTERN = Pattern.compile(".*\\d.*");
@@ -17,22 +13,14 @@ public final class RegisterCredentialsValidator {
     }
 
     public static RegisterValidationResult validate(RegisterCredentials credentials) {
-        String emailError = null;
+        String nameError = credentials.getName().isEmpty()
+                ? "Introduz o teu nome."
+                : null;
+        String emailError = !EmailValidator.isValid(credentials.getEmail())
+                ? "Introduz um email válido."
+                : null;
         String passwordError = null;
         String confirmationError = null;
-
-        if (credentials.getName().isEmpty()) {
-            return RegisterValidationResult.invalid(
-                    "Introduz o teu nome.",
-                    null,
-                    null,
-                    null
-            );
-        }
-
-        if (!EMAIL_PATTERN.matcher(credentials.getEmail()).matches()) {
-            emailError = "Introduz um email válido.";
-        }
 
         String password = credentials.getPassword();
         if (password.length() < 8
@@ -46,10 +34,13 @@ public final class RegisterCredentialsValidator {
             confirmationError = "A confirmação deve ser igual à palavra-passe.";
         }
 
-        return emailError == null && passwordError == null && confirmationError == null
+        return nameError == null
+                && emailError == null
+                && passwordError == null
+                && confirmationError == null
                 ? RegisterValidationResult.valid()
                 : RegisterValidationResult.invalid(
-                        null,
+                        nameError,
                         emailError,
                         passwordError,
                         confirmationError

@@ -6,7 +6,7 @@
     android:layout_height="match_parent"
     android:background="@color/background"
     android:fillViewport="true"
-    tools:context=".RegisterMenu">
+    tools:context=".ui.auth.RegisterMenu">
 
     <LinearLayout
         android:id="@+id/main"

@@ -1,10 +1,14 @@
 package com.example.primeiraapp.domain;
 
+import com.example.primeiraapp.model.AuthException;
+import com.example.primeiraapp.model.AuthenticatedUser;
 import com.example.primeiraapp.model.RegisterCredentials;
-import com.google.android.gms.tasks.Task;
-import com.google.firebase.auth.FirebaseUser;
+import com.example.primeiraapp.repository.ResultCallback;
 
 public final class RegisterRequestCoordinator {
+    private static final String DEFAULT_ERROR_MESSAGE =
+            "Não foi possível criar a conta. Tenta novamente.";
+
     public interface StateListener {
         void onStateChanged(RegisterState state);
     }
@@ -32,15 +36,18 @@ public final class RegisterRequestCoordinator {
         }
 
         updateState(RegisterState.loading(), listener);
-        Task<FirebaseUser> request = registerAccountUseCase.execute(credentials);
-        request.addOnCompleteListener(task -> {
-            if (task.isSuccessful()) {
+        registerAccountUseCase.execute(credentials, new ResultCallback<AuthenticatedUser>() {
+            @Override
+            public void onSuccess(AuthenticatedUser result) {
                 updateState(RegisterState.success("Registado com sucesso"), listener);
-            } else {
-                Exception error = task.getException();
-                updateState(RegisterState.error(error == null
-                        ? "Não foi possível criar a conta. Tenta novamente."
-                        : RegisterErrorMapper.toMessage(error)), listener);
+            }
+
+            @Override
+            public void onError(Exception error) {
+                String message = (error instanceof AuthException && error.getMessage() != null)
+                        ? error.getMessage()
+                        : DEFAULT_ERROR_MESSAGE;
+                updateState(RegisterState.error(message), listener);
             }
         });
         return true;

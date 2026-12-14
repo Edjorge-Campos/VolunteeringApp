@@ -6,7 +6,7 @@
     android:layout_height="match_parent"
     android:background="@color/background"
     android:fillViewport="true"
-    tools:context=".SchedulePage">
+    tools:context=".ui.schedule.SchedulePage">
 
     <LinearLayout
         android:id="@+id/main"
@@ -62,7 +62,7 @@
                 android:orientation="vertical"
                 android:padding="16dp">
 
-                <com.example.primeiraapp.ui.MonthCalendarView
+                <com.example.primeiraapp.ui.common.MonthCalendarView
                     android:id="@+id/scheduleCalendar"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content" />

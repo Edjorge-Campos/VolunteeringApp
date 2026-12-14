@@ -1,5 +1,7 @@
 package com.example.primeiraapp.model;
 
+import java.util.Objects;
+
 public final class LoginCredentials {
     private final String email;
     private final String password;
@@ -15,5 +17,24 @@ public final class LoginCredentials {
 
     public String getPassword() {
         return password;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof LoginCredentials)) return false;
+        LoginCredentials that = (LoginCredentials) o;
+        return Objects.equals(email, that.email)
+                && Objects.equals(password, that.password);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(email, password);
+    }
+
+    @Override
+    public String toString() {
+        return "LoginCredentials{email='" + email + "', password='[PROTECTED]'}";
     }
 }
