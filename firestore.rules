@@ -30,6 +30,28 @@ service cloud.firestore {
         && data.Status is string;
     }
 
+    function validBirthday(data) {
+      return data.keys().hasAll(["nome", "telefone", "whatsappId", "dia", "mes", "ativo", "createdBy", "updatedAt"])
+        && data.keys().hasOnly(["nome", "telefone", "whatsappId", "dia", "mes", "ativo", "createdBy", "updatedAt"])
+        && data.nome is string
+        && data.nome.size() > 0
+        && data.nome.size() <= 120
+        && data.telefone is string
+        && data.telefone.size() <= 60
+        && data.whatsappId is string
+        && data.whatsappId.size() > 0
+        && data.whatsappId.size() <= 160
+        && data.dia is int
+        && data.dia >= 1
+        && data.dia <= 31
+        && data.mes is int
+        && data.mes >= 1
+        && data.mes <= 12
+        && data.ativo is bool
+        && data.createdBy is string
+        && data.updatedAt == request.time;
+    }
+
     match /turnos/{shiftId} {
       allow read: if signedIn();
       allow create: if isAdmin() && validShift(request.resource.data);
@@ -64,6 +86,22 @@ service cloud.firestore {
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(["availability"]) || request.resource.data.availability is string)
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(["email"]) || request.resource.data.email is string);
       allow delete: if false;
+    }
+
+    match /aniversarios/{birthdayId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && validBirthday(request.resource.data)
+        && request.resource.data.createdBy == request.auth.uid;
+      allow update: if (isAdmin() || (signedIn() && resource.data.createdBy == request.auth.uid))
+        && validBirthday(request.resource.data)
+        && request.resource.data.createdBy == resource.data.createdBy;
+      allow delete: if isAdmin() || (signedIn() && resource.data.createdBy == request.auth.uid);
+    }
+
+    match /whatsapp_logs/{logId} {
+      allow read: if signedIn();
+      allow write: if false;
     }
   }
 }
