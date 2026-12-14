@@ -7,6 +7,7 @@ import com.google.firebase.firestore.SetOptions;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.TextView;
@@ -16,11 +17,14 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
 public class AccountPage extends AppCompatActivity {
     FirebaseAuth mAuth;
     EditText cellNumber;
     TextView displayNameText;
+    TextView emailText;
+    TextView availabilityText;
     Button btnSave, btnLogout;
     FirebaseFirestore db;
 
@@ -28,13 +32,22 @@ public class AccountPage extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_account_page);
+        com.example.primeiraapp.ui.SystemBarInsetsHelper.apply(this);
 
         mAuth = FirebaseAuth.getInstance();
         cellNumber = findViewById(R.id.phonenumber);
         displayNameText = findViewById(R.id.name);
+        emailText = findViewById(R.id.accountEmail);
+        availabilityText = findViewById(R.id.availability);
         btnLogout = findViewById(R.id.LogoutButton);
         btnSave = findViewById(R.id.btnSave);
         db = FirebaseFirestore.getInstance();
+
+        View backBtn = findViewById(R.id.btnBackAccount);
+        if (backBtn != null) {
+            backBtn.setOnClickListener(v -> finish());
+        }
+
         loadUserProfile();
 
         btnSave.setOnClickListener(v -> {
@@ -78,11 +91,17 @@ public class AccountPage extends AppCompatActivity {
             return;
         }
 
+        if (emailText != null && user.getEmail() != null && !user.getEmail().isEmpty()) {
+            emailText.setText(user.getEmail());
+            emailText.setVisibility(View.VISIBLE);
+        }
+
         db.collection("Users").document(user.getUid())
                 .get()
                 .addOnSuccessListener(documentSnapshot -> {
                     if (!documentSnapshot.exists()) {
                         displayNameText.setText(user.getEmail() != null ? user.getEmail() : "Utilizador");
+                        renderAvailability(null);
                         return;
                     }
 
@@ -99,9 +118,35 @@ public class AccountPage extends AppCompatActivity {
                     if (savedPhone != null && !savedPhone.trim().isEmpty()) {
                         cellNumber.setText(savedPhone);
                     }
+
+                    renderAvailability(documentSnapshot.getString("availability"));
                 })
                 .addOnFailureListener(e -> {
                     Toast.makeText(AccountPage.this, "Erro ao carregar dados: " + e.getMessage(), Toast.LENGTH_SHORT).show();
                 });
+    }
+
+    private void renderAvailability(String rawAvailability) {
+        if (availabilityText == null) {
+            return;
+        }
+        if (rawAvailability == null || rawAvailability.trim().isEmpty()) {
+            availabilityText.setText("Por definir");
+            availabilityText.setBackgroundResource(R.drawable.bg_badge_neutral);
+            availabilityText.setTextColor(getResources().getColor(R.color.text_secondary));
+            return;
+        }
+
+        Set<String> parsedSlots = Disponibility.parseAvailabilityString(rawAvailability);
+        if (!parsedSlots.isEmpty()) {
+            String label = parsedSlots.size() == 1
+                    ? "1 bloco semanal"
+                    : parsedSlots.size() + " blocos semanais";
+            availabilityText.setText(label);
+        } else {
+            availabilityText.setText(rawAvailability.trim());
+        }
+        availabilityText.setBackgroundResource(R.drawable.bg_badge_subscribed);
+        availabilityText.setTextColor(getResources().getColor(R.color.status_subscribed_text));
     }
 }

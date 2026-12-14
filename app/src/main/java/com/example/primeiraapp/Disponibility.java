@@ -1,5 +1,6 @@
 package com.example.primeiraapp;
 
+import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
@@ -23,15 +24,17 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 public class Disponibility extends AppCompatActivity {
 
     private static final int FIRST_HOUR = 8;
     private static final int LAST_HOUR = 20;
-    private static final int CELL_WIDTH_DP = 90;
+    private static final int CELL_WIDTH_DP = 96;
     private static final String USERS_COLLECTION = "Users";
     private static final String FIELD_AVAILABILITY = "availability";
+    private static final Locale PT_PT = new Locale("pt", "PT");
 
     private final Set<String> selectedSlots = new HashSet<>();
     private TableLayout calendar;
@@ -45,10 +48,17 @@ public class Disponibility extends AppCompatActivity {
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_disponibility);
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
-            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            Insets systemBars = insets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
+            );
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
             return insets;
         });
+
+        View backBtn = findViewById(R.id.btnBackDisponibility);
+        if (backBtn != null) {
+            backBtn.setOnClickListener(v -> finish());
+        }
 
         auth = FirebaseAuth.getInstance();
         db = FirebaseFirestore.getInstance();
@@ -65,27 +75,29 @@ public class Disponibility extends AppCompatActivity {
     private void createWeeklyCalendar() {
         calendar.removeAllViews();
 
-        java.time.LocalDate monday = java.time.LocalDate.now().with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY));
-        java.time.format.DateTimeFormatter dayFormatter = java.time.format.DateTimeFormatter.ofPattern("EEE dd/MM");
+        java.time.LocalDate monday = java.time.LocalDate.now()
+                .with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY));
+        java.time.format.DateTimeFormatter dayFormatter =
+                java.time.format.DateTimeFormatter.ofPattern("EEE\ndd/MM", PT_PT);
 
         TableRow header = new TableRow(this);
-        header.addView(createCell("Hora", 64, true));
+        header.addView(createCell("Hora", 64, true, true));
         for (int day = 0; day < 7; day++) {
-            header.addView(createCell(
-                    monday.plusDays(day).format(dayFormatter),
-                    CELL_WIDTH_DP,
-                    true
-            ));
+            String formatted = monday.plusDays(day).format(dayFormatter).replace(".", "");
+            if (!formatted.isEmpty()) {
+                formatted = Character.toUpperCase(formatted.charAt(0)) + formatted.substring(1);
+            }
+            header.addView(createCell(formatted, CELL_WIDTH_DP, true, false));
         }
         calendar.addView(header);
 
         for (int hour = FIRST_HOUR; hour <= LAST_HOUR; hour++) {
             TableRow row = new TableRow(this);
-            row.addView(createCell(String.format("%02d:00", hour), 64, true));
+            row.addView(createCell(String.format(PT_PT, "%02d:00", hour), 64, true, true));
 
             for (int day = 0; day < 7; day++) {
                 String slotKey = day + "-" + hour;
-                TextView availabilityCell = createCell("", CELL_WIDTH_DP, false);
+                TextView availabilityCell = createCell("", CELL_WIDTH_DP, false, false);
                 availabilityCell.setTag(slotKey);
                 availabilityCell.setOnClickListener(this::toggleAvailability);
                 row.addView(availabilityCell);
@@ -94,27 +106,43 @@ public class Disponibility extends AppCompatActivity {
         }
     }
 
-    private TextView createCell(String text, int widthDp, boolean header) {
+    private TextView createCell(String text, int widthDp, boolean header, boolean hourLabel) {
         TextView cell = new TextView(this);
         cell.setText(text);
         cell.setGravity(Gravity.CENTER);
-        cell.setTextColor(header
-                ? getResources().getColor(R.color.on_primary)
-                : getResources().getColor(R.color.text_primary));
-        cell.setTextSize(header ? 13 : 14);
-        cell.setPadding(4, 12, 4, 12);
+        cell.setMinHeight(dpToPx(44));
+        cell.setTextColor(getResources().getColor(
+                hourLabel ? R.color.text_secondary
+                        : (header ? R.color.text_primary : R.color.text_primary)
+        ));
+        cell.setTextSize(header ? 12f : 12.5f);
+        cell.setTypeface(Typeface.create(
+                header ? "sans-serif-medium" : "sans-serif",
+                Typeface.NORMAL
+        ));
+        int vPad = dpToPx(10);
+        int hPad = dpToPx(6);
+        cell.setPadding(hPad, vPad, hPad, vPad);
 
         TableRow.LayoutParams params = new TableRow.LayoutParams(
                 dpToPx(widthDp),
                 TableRow.LayoutParams.WRAP_CONTENT
         );
-        params.setMargins(1, 1, 1, 1);
+        int margin = dpToPx(3);
+        params.setMargins(margin, margin, margin, margin);
         cell.setLayoutParams(params);
 
         GradientDrawable background = new GradientDrawable();
-        background.setColor(header
-                ? getResources().getColor(R.color.primary)
-                : getResources().getColor(R.color.surface));
+        background.setCornerRadius(dpToPx(8));
+        if (header) {
+            background.setColor(getResources().getColor(
+                    hourLabel ? R.color.surface : R.color.surface_elevated
+            ));
+            background.setStroke(dpToPx(1), getResources().getColor(R.color.card_stroke));
+        } else {
+            background.setColor(getResources().getColor(R.color.surface));
+            background.setStroke(dpToPx(1), getResources().getColor(R.color.card_stroke));
+        }
         cell.setBackground(background);
         return cell;
     }
@@ -151,7 +179,7 @@ public class Disponibility extends AppCompatActivity {
             return;
         }
 
-        updateStatus("A carregar disponibilidade...");
+        updateStatus("A carregar disponibilidade…");
         db.collection(USERS_COLLECTION)
                 .document(currentUser.getUid())
                 .get()
@@ -162,7 +190,7 @@ public class Disponibility extends AppCompatActivity {
                         selectedSlots.addAll(parseAvailabilityString(savedAvailability));
                     }
                     refreshCalendarSelection();
-                    updateStatus("Disponibilidade carregada.");
+                    updateStatus(formatSavedStatusMessage());
                 })
                 .addOnFailureListener(error -> {
                     updateStatus("Erro ao carregar a disponibilidade.");
@@ -171,16 +199,26 @@ public class Disponibility extends AppCompatActivity {
     }
 
     private void saveAvailability(String uid) {
-        updateStatus("A guardar disponibilidade...");
+        updateStatus("A guardar alterações…");
 
         db.collection(USERS_COLLECTION)
                 .document(uid)
                 .set(Collections.singletonMap(FIELD_AVAILABILITY, serializeAvailability(selectedSlots)), SetOptions.merge())
-                .addOnSuccessListener(unused -> updateStatus("Disponibilidade guardada."))
+                .addOnSuccessListener(unused -> updateStatus(formatSavedStatusMessage()))
                 .addOnFailureListener(error -> {
                     updateStatus("Erro ao guardar a disponibilidade.");
                     Toast.makeText(this, "Erro ao guardar disponibilidade: " + error.getMessage(), Toast.LENGTH_LONG).show();
                 });
+    }
+
+    private String formatSavedStatusMessage() {
+        int count = selectedSlots.size();
+        if (count == 0) {
+            return "Disponibilidade guardada · Nenhum bloco selecionado";
+        }
+        return count == 1
+                ? "Disponibilidade guardada · 1 bloco selecionado"
+                : "Disponibilidade guardada · " + count + " blocos selecionados";
     }
 
     private void refreshCalendarSelection() {
@@ -207,19 +245,23 @@ public class Disponibility extends AppCompatActivity {
     }
 
     private void applyCellVisual(TextView cell, boolean selected) {
+        GradientDrawable background = new GradientDrawable();
+        background.setCornerRadius(dpToPx(8));
+
         if (selected) {
-            cell.setText("Disponível");
-            cell.setTextColor(getResources().getColor(R.color.secondary));
-            GradientDrawable background = new GradientDrawable();
-            background.setColor(getResources().getColor(R.color.primary_container));
-            cell.setBackground(background);
+            cell.setText("✓ Disponível");
+            cell.setTextColor(getResources().getColor(R.color.status_subscribed_text));
+            cell.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            background.setColor(getResources().getColor(R.color.status_subscribed_bg));
+            background.setStroke(dpToPx(1), getResources().getColor(R.color.primary));
         } else {
             cell.setText("");
             cell.setTextColor(getResources().getColor(R.color.text_primary));
-            GradientDrawable background = new GradientDrawable();
+            cell.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
             background.setColor(getResources().getColor(R.color.surface));
-            cell.setBackground(background);
+            background.setStroke(dpToPx(1), getResources().getColor(R.color.card_stroke));
         }
+        cell.setBackground(background);
     }
 
     private void updateStatus(String message) {
