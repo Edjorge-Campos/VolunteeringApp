@@ -1,13 +1,14 @@
 package com.example.primeiraapp;
 
-import com.example.primeiraapp.data.AuthRepository;
 import com.example.primeiraapp.domain.RegisterAccountUseCase;
 import com.example.primeiraapp.domain.RegisterRequestCoordinator;
 import com.example.primeiraapp.domain.RegisterState;
+import com.example.primeiraapp.model.AuthException;
+import com.example.primeiraapp.model.AuthenticatedUser;
 import com.example.primeiraapp.model.RegisterCredentials;
-import com.google.android.gms.tasks.Task;
-import com.google.android.gms.tasks.TaskCompletionSource;
-import com.google.firebase.auth.FirebaseUser;
+import com.example.primeiraapp.model.enums.UserRole;
+import com.example.primeiraapp.repository.AuthRepository;
+import com.example.primeiraapp.repository.ResultCallback;
 
 import org.junit.Test;
 
@@ -21,7 +22,7 @@ public class RegisterRequestCoordinatorTest {
             new RegisterCredentials("Ana", "ana@example.com", "Password1", "Password1");
 
     @Test
-    public void representaEstadoDeCarregamentoEnquantoPedidoEstáPendente() {
+    public void representaEstadoDeCarregamentoEnquantoPedidoEstaPendente() {
         FakeAuthRepository repository = new FakeAuthRepository();
         RegisterRequestCoordinator coordinator = newCoordinator(repository);
 
@@ -44,19 +45,32 @@ public class RegisterRequestCoordinatorTest {
     }
 
     @Test
-    public void representaErroQuandoRegistoFalha() {
+    public void representaErroGenericoQuandoRegistoFalhaComExcecaoInesperada() {
         FakeAuthRepository repository = new FakeAuthRepository();
         RegisterRequestCoordinator coordinator = newCoordinator(repository);
 
         coordinator.submit(VALID_CREDENTIALS, state -> {
         });
-        repository.completeWithError();
+        repository.completeWithError(new IllegalStateException("network failure"));
 
         assertEquals(RegisterState.Status.ERROR, coordinator.getState().getStatus());
         assertEquals(
                 "Não foi possível criar a conta. Tenta novamente.",
                 coordinator.getState().getMessage()
         );
+    }
+
+    @Test
+    public void representaErroMapeadoQuandoRepositorioDevolveAuthException() {
+        FakeAuthRepository repository = new FakeAuthRepository();
+        RegisterRequestCoordinator coordinator = newCoordinator(repository);
+
+        coordinator.submit(VALID_CREDENTIALS, state -> {
+        });
+        repository.completeWithError(new AuthException("Este email já está registado."));
+
+        assertEquals(RegisterState.Status.ERROR, coordinator.getState().getStatus());
+        assertEquals("Este email já está registado.", coordinator.getState().getMessage());
     }
 
     @Test
@@ -73,37 +87,44 @@ public class RegisterRequestCoordinatorTest {
     }
 
     private RegisterRequestCoordinator newCoordinator(FakeAuthRepository repository) {
-        return new RegisterRequestCoordinator(
-                new RegisterAccountUseCase(repository)
-        );
+        return new RegisterRequestCoordinator(new RegisterAccountUseCase(repository));
     }
 
     private static final class FakeAuthRepository implements AuthRepository {
-        private final TaskCompletionSource<FirebaseUser> result = new TaskCompletionSource<>();
+        private ResultCallback<AuthenticatedUser> pendingCallback;
         private int createUserCalls;
 
         @Override
-        public FirebaseUser getCurrentUser() {
+        public AuthenticatedUser getCurrentUser() {
             return null;
         }
 
         @Override
-        public Task<FirebaseUser> createUser(String email, String password) {
-            createUserCalls++;
-            return result.getTask();
+        public void resolveCurrentUserRole(ResultCallback<UserRole> callback) {
+            callback.onSuccess(UserRole.VOLUNTEER);
         }
 
         @Override
-        public Task<FirebaseUser> signIn(String email, String password) {
-            return result.getTask();
+        public void createUser(String email, String password, ResultCallback<AuthenticatedUser> callback) {
+            createUserCalls++;
+            pendingCallback = callback;
+        }
+
+        @Override
+        public void signIn(String email, String password, ResultCallback<AuthenticatedUser> callback) {
+            pendingCallback = callback;
+        }
+
+        @Override
+        public void signOut() {
         }
 
         private void completeSuccessfully() {
-            result.setResult(null);
+            pendingCallback.onSuccess(new AuthenticatedUser("uid-1", "ana@example.com", "Ana"));
         }
 
-        private void completeWithError() {
-            result.setException(new IllegalStateException("network failure"));
+        private void completeWithError(Exception exception) {
+            pendingCallback.onError(exception);
         }
     }
 }

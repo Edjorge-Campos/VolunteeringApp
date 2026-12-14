@@ -12,7 +12,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.PrimeiraApp">
         <activity
-            android:name=".LoginActivity"
+            android:name=".ui.auth.LoginActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -21,31 +21,31 @@
             </intent-filter>
         </activity>
         <activity
-            android:name=".RegisterActivity"
+            android:name=".ui.auth.RegisterActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity
-            android:name=".HomePage"
+            android:name=".ui.home.HomePage"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity
-            android:name=".AccountPage"
+            android:name=".ui.account.AccountPage"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity
-            android:name=".SchedulePage"
+            android:name=".ui.schedule.SchedulePage"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity
-            android:name=".RegisterMenu"
+            android:name=".ui.auth.RegisterMenu"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity
-            android:name=".Disponibility"
+            android:name=".ui.availability.Disponibility"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity
-            android:name=".BirthdaysPage"
+            android:name=".ui.birthday.BirthdaysPage"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
     </application>
