@@ -8,13 +8,13 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     environment:
-      WAHA_API_KEY: ${WAHA_API_KEY:-dev-waha-api-key-change-this}
-      WAHA_DASHBOARD_USERNAME: ${WAHA_DASHBOARD_USERNAME:-admin}
-      WAHA_DASHBOARD_PASSWORD: ${WAHA_DASHBOARD_PASSWORD:-birthdaybot-local-2026}
+      WAHA_API_KEY: ${WAHA_API_KEY:?Defina WAHA_API_KEY no ficheiro .env}
+      WAHA_DASHBOARD_USERNAME: ${WAHA_DASHBOARD_USERNAME:?Defina WAHA_DASHBOARD_USERNAME no ficheiro .env}
+      WAHA_DASHBOARD_PASSWORD: ${WAHA_DASHBOARD_PASSWORD:?Defina WAHA_DASHBOARD_PASSWORD no ficheiro .env}
       WHATSAPP_DEFAULT_ENGINE: WEBJS
       WHATSAPP_HOOK_URL: http://host.docker.internal:8080/webhook
       WHATSAPP_HOOK_EVENTS: message
-      WHATSAPP_HOOK_CUSTOM_HEADERS: "X-Waha-Webhook-Secret:${WAHA_WEBHOOK_SECRET:-dev-hook-secret-change-this}"
+      WHATSAPP_HOOK_CUSTOM_HEADERS: "X-Waha-Webhook-Secret:${WAHA_WEBHOOK_SECRET:?Defina WAHA_WEBHOOK_SECRET no ficheiro .env}"
       WHATSAPP_START_SESSION: default
     volumes:
       - waha_sessions:/app/.sessions

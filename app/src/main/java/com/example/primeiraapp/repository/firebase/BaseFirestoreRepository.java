@@ -14,8 +14,8 @@ import java.util.List;
 
 /**
  * Classe base abstrata rasa para repositórios Cloud Firestore.
- * Centraliza a instância {@link FirebaseFirestore}, mapeamento genérico de documentos,
- * validação de identificadores e adaptação de {@link Task} para {@link ResultCallback}.
+ * Obtém a instância ativa via {@link FirestoreClientProvider} para suportar limpeza de cache
+ * em memória no logout sem referências terminadas inválidas.
  */
 public abstract class BaseFirestoreRepository {
 
@@ -23,14 +23,20 @@ public abstract class BaseFirestoreRepository {
         void assignId(T model, String documentId);
     }
 
-    protected final FirebaseFirestore firestore;
+    @Nullable
+    private final FirebaseFirestore injectedFirestore;
 
     protected BaseFirestoreRepository() {
-        this(FirebaseFirestore.getInstance());
+        this.injectedFirestore = null;
     }
 
     protected BaseFirestoreRepository(@NonNull FirebaseFirestore firestore) {
-        this.firestore = firestore;
+        this.injectedFirestore = firestore;
+    }
+
+    @NonNull
+    protected FirebaseFirestore getFirestore() {
+        return injectedFirestore != null ? injectedFirestore : FirestoreClientProvider.getInstance();
     }
 
     protected <T> List<T> mapQuerySnapshot(

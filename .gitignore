@@ -1,32 +1,47 @@
+# Android / Gradle / IntelliJ
 *.iml
-.gradle
+.gradle/
 /local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
-/.idea/deploymentTargetSelector.xml
-/.idea/deviceManager.xml
+local.properties
 .idea/
 .DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
-local.properties
+/build/
+build/
+app/build/
+/captures/
+.externalNativeBuild/
+.cxx/
 
-# Ficheiros sensíveis e builds locais
+# Credenciais Firebase, Chaves Criptográficas e Segredos (NUNCA rastrear)
 google-services.json
-app/google-services.json
-firebase-service-account.json
-whatsapp-bot/firebase-service-account.json
-whatsapp-bot/.env
+**/google-services.json
+firebase-service-account*.json
+**/firebase-service-account*.json
+*firebase-adminsdk*.json
+**/*firebase-adminsdk*.json
+service-account*.json
+**/service-account*.json
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+
+# Variáveis de ambiente (apenas permitir .env.example)
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example
+
+# Dumps locais, bases de dados locais e artefactos
+projeto_completo*.txt
 whatsapp-bot/data/
 whatsapp-bot/target/
-projeto_completo.txt
-app/build/
-build/
+*.db
+*.mv.db
+*.trace.db
 Bday_Bot_WhatsApp.zip
 *.zip

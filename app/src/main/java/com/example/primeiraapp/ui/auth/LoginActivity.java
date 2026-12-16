@@ -1,9 +1,10 @@
 package com.example.primeiraapp.ui.auth;
 
+import static android.view.View.GONE;
 import static android.view.View.VISIBLE;
 
-import android.content.Intent;
 import android.os.Bundle;
+import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.TextView;
@@ -32,14 +33,14 @@ public class LoginActivity extends BaseActivity {
     private TextView messageView;
 
     @Override
+    protected boolean requiresAuthentication() {
+        return false;
+    }
+
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         loginUseCase = new LoginUseCase(authRepository);
-
-        if (getCurrentAuthenticatedUser() != null) {
-            navigateToHomeClearingTask();
-            return;
-        }
 
         setContentView(R.layout.activity_login);
 
@@ -50,14 +51,38 @@ public class LoginActivity extends BaseActivity {
         loginButton = findViewById(R.id.loginButton);
         messageView = findViewById(R.id.loginMessage);
 
+        View createAccountButton = findViewById(R.id.createAccountLink);
+        if (createAccountButton != null) {
+            createAccountButton.setVisibility(GONE);
+        }
+
         SimpleTextWatcher watcher = text -> updateValidation(formState.isSubmitAttempted());
         emailInput.addTextChangedListener(watcher);
         passwordInput.addTextChangedListener(watcher);
         updateValidation(formState.isSubmitAttempted());
 
         loginButton.setOnClickListener(view -> login());
-        findViewById(R.id.createAccountLink).setOnClickListener(view ->
-                startActivity(new Intent(this, RegisterActivity.class)));
+
+        if (getCurrentAuthenticatedUser() != null) {
+            verifyExistingAdminSession();
+        }
+    }
+
+    private void verifyExistingAdminSession() {
+        setLoading(true);
+        authRepository.verifyAdminSession(new ResultCallback<AuthenticatedUser>() {
+            @Override
+            public void onSuccess(AuthenticatedUser user) {
+                navigateToHomeClearingTask();
+            }
+
+            @Override
+            public void onError(Exception error) {
+                setLoading(false);
+                String errorMessage = LoginUseCase.resolveErrorMessage(error);
+                showMessage(errorMessage);
+            }
+        });
     }
 
     private void login() {
@@ -74,12 +99,14 @@ public class LoginActivity extends BaseActivity {
             @Override
             public void onSuccess(AuthenticatedUser result) {
                 setLoading(false);
+                passwordInput.setText("");
                 navigateToHomeClearingTask();
             }
 
             @Override
             public void onError(Exception error) {
                 setLoading(false);
+                passwordInput.setText("");
                 String errorMessage = LoginUseCase.resolveErrorMessage(error);
                 showMessage(errorMessage);
                 showLongToast(errorMessage);

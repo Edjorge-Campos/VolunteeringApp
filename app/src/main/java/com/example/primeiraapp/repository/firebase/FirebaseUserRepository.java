@@ -3,6 +3,8 @@ package com.example.primeiraapp.repository.firebase;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.example.primeiraapp.domain.PhoneValidator;
+import com.example.primeiraapp.domain.RegisterValidator;
 import com.example.primeiraapp.model.UserProfile;
 import com.example.primeiraapp.model.WeeklyAvailability;
 import com.example.primeiraapp.repository.ResultCallback;
@@ -34,7 +36,7 @@ public class FirebaseUserRepository extends BaseFirestoreRepository implements U
             return;
         }
 
-        firestore.collection(FirestoreSchema.Users.COLLECTION)
+        getFirestore().collection(FirestoreSchema.Users.COLLECTION)
                 .document(userId.trim())
                 .get()
                 .addOnSuccessListener(snapshot -> {
@@ -62,6 +64,21 @@ public class FirebaseUserRepository extends BaseFirestoreRepository implements U
             callback.onError(new IllegalArgumentException("Perfil de utilizador inválido."));
             return;
         }
+        String profileValidationError = RegisterValidator.validateProfile(
+                profile.getDisplayName(),
+                profile.getAvailability()
+        );
+        if (profileValidationError != null) {
+            callback.onError(new IllegalArgumentException(profileValidationError));
+            return;
+        }
+        if (profile.hasPhoneNumber()) {
+            String phoneError = PhoneValidator.validate(profile.getPhoneNumber());
+            if (phoneError != null) {
+                callback.onError(new IllegalArgumentException(phoneError));
+                return;
+            }
+        }
 
         Map<String, Object> values = new HashMap<>();
         values.put(FirestoreSchema.Users.FIELD_DISPLAY_NAME, profile.getDisplayName());
@@ -72,7 +89,7 @@ public class FirebaseUserRepository extends BaseFirestoreRepository implements U
         }
 
         forwardVoidTask(
-                firestore.collection(FirestoreSchema.Users.COLLECTION)
+                getFirestore().collection(FirestoreSchema.Users.COLLECTION)
                         .document(profile.getUserId())
                         .set(values, SetOptions.merge()),
                 callback
@@ -85,8 +102,9 @@ public class FirebaseUserRepository extends BaseFirestoreRepository implements U
             callback.onError(new IllegalArgumentException("Sessão inválida. Inicia sessão primeiro."));
             return;
         }
-        if (isBlank(phoneNumber)) {
-            callback.onError(new IllegalArgumentException("Por favor, insira o número."));
+        String phoneError = PhoneValidator.validate(phoneNumber);
+        if (phoneError != null) {
+            callback.onError(new IllegalArgumentException(phoneError));
             return;
         }
 
@@ -96,7 +114,7 @@ public class FirebaseUserRepository extends BaseFirestoreRepository implements U
         );
 
         forwardVoidTask(
-                firestore.collection(FirestoreSchema.Users.COLLECTION)
+                getFirestore().collection(FirestoreSchema.Users.COLLECTION)
                         .document(userId.trim())
                         .set(updates, SetOptions.merge()),
                 callback
@@ -110,13 +128,17 @@ public class FirebaseUserRepository extends BaseFirestoreRepository implements U
             return;
         }
         String serialized = availability == null ? "" : availability.serialize();
+        if (serialized.length() > 1500) {
+            callback.onError(new IllegalArgumentException("A disponibilidade excede o limite permitido."));
+            return;
+        }
         Map<String, Object> updates = Collections.singletonMap(
                 FirestoreSchema.Users.FIELD_AVAILABILITY,
                 serialized
         );
 
         forwardVoidTask(
-                firestore.collection(FirestoreSchema.Users.COLLECTION)
+                getFirestore().collection(FirestoreSchema.Users.COLLECTION)
                         .document(userId.trim())
                         .set(updates, SetOptions.merge()),
                 callback

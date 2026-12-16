@@ -18,6 +18,7 @@ import com.example.primeiraapp.model.enums.UserRole;
 import com.example.primeiraapp.repository.BirthdayRepository;
 import com.example.primeiraapp.repository.ResultCallback;
 import com.example.primeiraapp.repository.firebase.FirebaseBirthdayRepository;
+import com.example.primeiraapp.repository.firebase.FirestoreErrorMapper;
 import com.example.primeiraapp.ui.base.BaseActivity;
 import com.example.primeiraapp.util.DateFormatUtils;
 import com.google.android.material.button.MaterialButton;
@@ -95,6 +96,7 @@ public class BirthdaysPage extends BaseActivity implements BirthdayCardBinder.Bi
         AuthenticatedUser currentUser = getCurrentAuthenticatedUser();
         if (currentUser == null) {
             showShortToast("Precisa de iniciar sessão primeiro.");
+            navigateToLoginClearingTask();
             return;
         }
 
@@ -129,7 +131,10 @@ public class BirthdaysPage extends BaseActivity implements BirthdayCardBinder.Bi
             public void onError(Exception error) {
                 btnAddBirthday.setEnabled(true);
                 btnAddBirthday.setText("Adicionar aniversário");
-                showLongToast("Erro ao guardar: " + error.getMessage());
+                showLongToast(FirestoreErrorMapper.toUserMessage(
+                        error,
+                        "Não foi possível guardar o aniversário."
+                ));
             }
         });
     }
@@ -149,7 +154,10 @@ public class BirthdaysPage extends BaseActivity implements BirthdayCardBinder.Bi
             public void onError(Exception error) {
                 emptyState.setText("Não foi possível carregar os aniversários.");
                 emptyState.setVisibility(View.VISIBLE);
-                showLongToast("Erro ao carregar aniversários: " + error.getMessage());
+                showLongToast(FirestoreErrorMapper.toUserMessage(
+                        error,
+                        "Não foi possível carregar os aniversários."
+                ));
             }
         });
     }
@@ -187,7 +195,10 @@ public class BirthdaysPage extends BaseActivity implements BirthdayCardBinder.Bi
             @Override
             public void onError(Exception error) {
                 actionButton.setEnabled(true);
-                showLongToast("Erro ao atualizar: " + error.getMessage());
+                showLongToast(FirestoreErrorMapper.toUserMessage(
+                        error,
+                        "Não foi possível atualizar o estado do aniversário."
+                ));
             }
         });
     }
@@ -212,7 +223,10 @@ public class BirthdaysPage extends BaseActivity implements BirthdayCardBinder.Bi
 
             @Override
             public void onError(Exception error) {
-                showLongToast("Erro ao remover: " + error.getMessage());
+                showLongToast(FirestoreErrorMapper.toUserMessage(
+                        error,
+                        "Não foi possível remover o aniversário."
+                ));
             }
         });
     }

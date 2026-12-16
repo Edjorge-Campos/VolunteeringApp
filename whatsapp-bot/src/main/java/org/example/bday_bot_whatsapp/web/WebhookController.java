@@ -118,10 +118,13 @@ public class WebhookController {
     }
 
     private void validarSegredo(String receivedSecret) {
-        if (receivedSecret == null || !MessageDigest.isEqual(
-                webhookSecret.getBytes(StandardCharsets.UTF_8),
-                receivedSecret.getBytes(StandardCharsets.UTF_8)
-        )) {
+        if (webhookSecret == null
+                || webhookSecret.isBlank()
+                || receivedSecret == null
+                || !MessageDigest.isEqual(
+                        webhookSecret.getBytes(StandardCharsets.UTF_8),
+                        receivedSecret.getBytes(StandardCharsets.UTF_8)
+                )) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Webhook secret inválido");
         }
     }

@@ -8,23 +8,30 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Objeto de valor imutável que modela a disponibilidade semanal do voluntário.
- * Mantém total retrocompatibilidade tanto com a grelha horária ("dia-hora,...")
- * como com o dia preferencial em texto livre escolhido no registo inicial.
+ * Objeto de valor imutável que modela a disponibilidade semanal com validação de limites
+ * de grelha (dia 0..6, hora 0..23) e proteção contra entradas malformadas ou sobredimensionadas.
  */
 public final class WeeklyAvailability {
 
-    private static final Pattern SLOT_KEY_PATTERN = Pattern.compile("^\\d+-\\d+$");
+    private static final Pattern SLOT_KEY_PATTERN = Pattern.compile("^(\\d{1,2})-(\\d{1,2})$");
+    private static final int MAX_RAW_LENGTH = 1500;
+    private static final int MAX_LEGACY_TEXT_LENGTH = 120;
+    private static final int MAX_DAY_INDEX = 6;
+    private static final int MAX_HOUR_INDEX = 23;
 
     private final Set<String> selectedSlots;
     private final String legacyPreferenceText;
 
     private WeeklyAvailability(Set<String> selectedSlots, String legacyPreferenceText) {
         this.selectedSlots = Collections.unmodifiableSet(new HashSet<>(selectedSlots));
-        this.legacyPreferenceText = legacyPreferenceText == null ? "" : legacyPreferenceText.trim();
+        String cleanLegacy = legacyPreferenceText == null ? "" : legacyPreferenceText.trim();
+        this.legacyPreferenceText = cleanLegacy.length() > MAX_LEGACY_TEXT_LENGTH
+                ? cleanLegacy.substring(0, MAX_LEGACY_TEXT_LENGTH)
+                : cleanLegacy;
     }
 
     public static WeeklyAvailability empty() {
@@ -48,11 +55,15 @@ public final class WeeklyAvailability {
         if (rawAvailability == null || rawAvailability.trim().isEmpty()) {
             return empty();
         }
-        Set<String> parsedSlots = parseSlots(rawAvailability);
+        String sanitized = rawAvailability.trim();
+        if (sanitized.length() > MAX_RAW_LENGTH) {
+            sanitized = sanitized.substring(0, MAX_RAW_LENGTH);
+        }
+        Set<String> parsedSlots = parseSlots(sanitized);
         if (!parsedSlots.isEmpty()) {
             return new WeeklyAvailability(parsedSlots, "");
         }
-        return new WeeklyAvailability(Collections.emptySet(), rawAvailability.trim());
+        return new WeeklyAvailability(Collections.emptySet(), sanitized);
     }
 
     public static Set<String> parseSlots(@Nullable String rawAvailability) {
@@ -60,7 +71,10 @@ public final class WeeklyAvailability {
         if (rawAvailability == null || rawAvailability.trim().isEmpty()) {
             return values;
         }
-        String[] parts = rawAvailability.split(",");
+        String sanitized = rawAvailability.length() > MAX_RAW_LENGTH
+                ? rawAvailability.substring(0, MAX_RAW_LENGTH)
+                : rawAvailability;
+        String[] parts = sanitized.split(",");
         for (String part : parts) {
             String trimmed = part.trim();
             if (isValidSlotKey(trimmed)) {
@@ -75,7 +89,16 @@ public final class WeeklyAvailability {
     }
 
     public static boolean isValidSlotKey(@Nullable String slotKey) {
-        return slotKey != null && SLOT_KEY_PATTERN.matcher(slotKey.trim()).matches();
+        if (slotKey == null) {
+            return false;
+        }
+        Matcher matcher = SLOT_KEY_PATTERN.matcher(slotKey.trim());
+        if (!matcher.matches()) {
+            return false;
+        }
+        int day = Integer.parseInt(matcher.group(1));
+        int hour = Integer.parseInt(matcher.group(2));
+        return day >= 0 && day <= MAX_DAY_INDEX && hour >= 0 && hour <= MAX_HOUR_INDEX;
     }
 
     public boolean isDefined() {

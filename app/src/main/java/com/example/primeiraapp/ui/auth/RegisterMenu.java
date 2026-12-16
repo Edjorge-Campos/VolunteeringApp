@@ -1,7 +1,6 @@
 package com.example.primeiraapp.ui.auth;
 
 import android.os.Bundle;
-import android.util.Log;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
@@ -11,7 +10,9 @@ import com.example.primeiraapp.R;
 import com.example.primeiraapp.domain.RegisterUserUseCase;
 import com.example.primeiraapp.repository.ResultCallback;
 import com.example.primeiraapp.repository.firebase.FirebaseUserRepository;
+import com.example.primeiraapp.repository.firebase.FirestoreErrorMapper;
 import com.example.primeiraapp.ui.base.BaseActivity;
+import com.example.primeiraapp.util.AppLogger;
 
 public class RegisterMenu extends BaseActivity {
 
@@ -61,8 +62,11 @@ public class RegisterMenu extends BaseActivity {
             public void onError(Exception error) {
                 saveButton.setEnabled(true);
                 saveButton.setText(R.string.register_continue);
-                Log.e(TAG, "Erro ao guardar perfil", error);
-                showLongToast(R.string.register_error);
+                AppLogger.e(TAG, "Erro ao guardar perfil", error);
+                showLongToast(FirestoreErrorMapper.toUserMessage(
+                        error,
+                        getString(R.string.register_error)
+                ));
             }
         });
     }
