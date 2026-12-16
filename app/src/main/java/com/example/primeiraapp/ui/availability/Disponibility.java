@@ -20,6 +20,7 @@ import com.example.primeiraapp.model.WeeklyAvailability;
 import com.example.primeiraapp.repository.ResultCallback;
 import com.example.primeiraapp.repository.UserRepository;
 import com.example.primeiraapp.repository.firebase.FirebaseUserRepository;
+import com.example.primeiraapp.repository.firebase.FirestoreErrorMapper;
 import com.example.primeiraapp.ui.base.BaseActivity;
 import com.example.primeiraapp.util.DateFormatUtils;
 import com.example.primeiraapp.util.DimensionUtils;
@@ -133,8 +134,8 @@ public class Disponibility extends BaseActivity {
     private void toggleAvailability(View view) {
         AuthenticatedUser currentUser = getCurrentAuthenticatedUser();
         if (currentUser == null) {
-            showShortToast("Precisa de iniciar sessão para guardar a disponibilidade.");
-            updateStatus("Sessão expirada. Faça login novamente.");
+            showShortToast("Sessão expirada. Faça login novamente.");
+            navigateToLoginClearingTask();
             return;
         }
 
@@ -173,7 +174,10 @@ public class Disponibility extends BaseActivity {
                     @Override
                     public void onError(Exception error) {
                         updateStatus("Erro ao carregar a disponibilidade.");
-                        showLongToast("Erro ao carregar disponibilidade: " + error.getMessage());
+                        showLongToast(FirestoreErrorMapper.toUserMessage(
+                                error,
+                                "Não foi possível carregar a disponibilidade."
+                        ));
                     }
                 }
         );
@@ -190,7 +194,10 @@ public class Disponibility extends BaseActivity {
             @Override
             public void onError(Exception error) {
                 updateStatus("Erro ao guardar a disponibilidade.");
-                showLongToast("Erro ao guardar disponibilidade: " + error.getMessage());
+                showLongToast(FirestoreErrorMapper.toUserMessage(
+                        error,
+                        "Não foi possível guardar a disponibilidade."
+                ));
             }
         });
     }

@@ -1,7 +1,6 @@
 package com.example.primeiraapp.ui.schedule;
 
 import android.os.Bundle;
-import android.util.Log;
 import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
@@ -16,8 +15,10 @@ import com.example.primeiraapp.model.enums.Weekday;
 import com.example.primeiraapp.repository.ResultCallback;
 import com.example.primeiraapp.repository.ShiftRepository;
 import com.example.primeiraapp.repository.firebase.FirebaseShiftRepository;
+import com.example.primeiraapp.repository.firebase.FirestoreErrorMapper;
 import com.example.primeiraapp.ui.base.BaseActivity;
 import com.example.primeiraapp.ui.common.MonthCalendarView;
+import com.example.primeiraapp.util.AppLogger;
 import com.example.primeiraapp.util.DateFormatUtils;
 
 import java.util.Calendar;
@@ -119,7 +120,7 @@ public class SchedulePage extends BaseActivity implements ShiftCardBinder.ShiftA
 
             @Override
             public void onError(Exception error) {
-                Log.w(TAG, "Não foi possível carregar indicadores mensais", error);
+                AppLogger.w(TAG, "Não foi possível carregar indicadores mensais", error);
             }
         });
     }
@@ -169,7 +170,7 @@ public class SchedulePage extends BaseActivity implements ShiftCardBinder.ShiftA
 
                     @Override
                     public void onError(Exception error) {
-                        Log.e(TAG, "Erro ao verificar inscrições do dia", error);
+                        AppLogger.e(TAG, "Erro ao verificar inscrições do dia", error);
                         renderShifts(shifts, uid, subscribedShiftIds);
                     }
                 });
@@ -177,9 +178,12 @@ public class SchedulePage extends BaseActivity implements ShiftCardBinder.ShiftA
 
             @Override
             public void onError(Exception error) {
-                Log.e(TAG, "Erro ao carregar turnos", error);
+                AppLogger.e(TAG, "Erro ao carregar turnos", error);
                 emptyState.setText("Não foi possível carregar os turnos.");
-                showLongToast("Erro ao consultar os turnos: " + error.getMessage());
+                showLongToast(FirestoreErrorMapper.toUserMessage(
+                        error,
+                        "Não foi possível consultar os turnos."
+                ));
             }
         });
     }
@@ -216,6 +220,7 @@ public class SchedulePage extends BaseActivity implements ShiftCardBinder.ShiftA
         AuthenticatedUser currentUser = getCurrentAuthenticatedUser();
         if (currentUser == null) {
             showShortToast("Precisa de iniciar sessão para se inscrever.");
+            navigateToLoginClearingTask();
             return;
         }
         String shiftId = shift.getId();
@@ -242,8 +247,11 @@ public class SchedulePage extends BaseActivity implements ShiftCardBinder.ShiftA
             public void onError(Exception error) {
                 actionButton.setEnabled(true);
                 actionButton.setText("Inscrever-me");
-                showLongToast("Não foi possível concluir a inscrição: " + error.getMessage());
-                Log.e(TAG, "Erro ao criar inscrição no turno " + shiftId, error);
+                showLongToast(FirestoreErrorMapper.toUserMessage(
+                        error,
+                        "Não foi possível concluir a inscrição."
+                ));
+                AppLogger.e(TAG, "Erro ao criar inscrição em turno", error);
             }
         });
     }
@@ -253,6 +261,7 @@ public class SchedulePage extends BaseActivity implements ShiftCardBinder.ShiftA
         AuthenticatedUser currentUser = getCurrentAuthenticatedUser();
         if (currentUser == null) {
             showShortToast("Precisa de iniciar sessão para cancelar a inscrição.");
+            navigateToLoginClearingTask();
             return;
         }
 
@@ -273,8 +282,11 @@ public class SchedulePage extends BaseActivity implements ShiftCardBinder.ShiftA
             public void onError(Exception error) {
                 actionButton.setEnabled(true);
                 actionButton.setText("Cancelar inscrição");
-                showLongToast("Não foi possível cancelar a inscrição: " + error.getMessage());
-                Log.e(TAG, "Erro ao cancelar inscrição no turno " + shiftId, error);
+                showLongToast(FirestoreErrorMapper.toUserMessage(
+                        error,
+                        "Não foi possível cancelar a inscrição."
+                ));
+                AppLogger.e(TAG, "Erro ao cancelar inscrição em turno", error);
             }
         });
     }

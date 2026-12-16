@@ -9,12 +9,14 @@ import android.widget.TextView;
 import androidx.annotation.Nullable;
 
 import com.example.primeiraapp.R;
+import com.example.primeiraapp.domain.PhoneValidator;
 import com.example.primeiraapp.model.AuthenticatedUser;
 import com.example.primeiraapp.model.UserProfile;
 import com.example.primeiraapp.model.WeeklyAvailability;
 import com.example.primeiraapp.repository.ResultCallback;
 import com.example.primeiraapp.repository.UserRepository;
 import com.example.primeiraapp.repository.firebase.FirebaseUserRepository;
+import com.example.primeiraapp.repository.firebase.FirestoreErrorMapper;
 import com.example.primeiraapp.ui.base.BaseActivity;
 
 public class AccountPage extends BaseActivity {
@@ -85,38 +87,56 @@ public class AccountPage extends BaseActivity {
 
             @Override
             public void onError(Exception error) {
-                showShortToast("Erro ao carregar dados: " + error.getMessage());
+                showShortToast(FirestoreErrorMapper.toUserMessage(
+                        error,
+                        "Não foi possível carregar os dados do perfil."
+                ));
             }
         });
     }
 
     private void savePhoneNumber() {
         String number = phoneNumberInput.getText().toString().trim();
-        if (number.isEmpty()) {
-            showShortToast("Por favor, insira o número");
+        String validationError = PhoneValidator.validate(number);
+        if (validationError != null) {
+            showShortToast(validationError);
             return;
         }
 
         AuthenticatedUser user = getCurrentAuthenticatedUser();
         if (user == null) {
-            showShortToast("Erro: Inicia sessão primeiro!");
+            showShortToast("Sessão expirada. Inicia sessão novamente.");
+            navigateToLoginClearingTask();
             return;
         }
 
+        savePhoneButton.setEnabled(false);
         userRepository.updatePhoneNumber(user.getUid(), number, new ResultCallback<Void>() {
             @Override
             public void onSuccess(Void result) {
+                savePhoneButton.setEnabled(true);
                 showShortToast("Guardado na base de dados");
             }
 
             @Override
             public void onError(Exception error) {
-                showShortToast("Erro ao adicionar o número: " + error.getMessage());
+                savePhoneButton.setEnabled(true);
+                showShortToast(FirestoreErrorMapper.toUserMessage(
+                        error,
+                        "Não foi possível guardar o número de telemóvel."
+                ));
             }
         });
     }
 
     private void logout() {
+        phoneNumberInput.setText("");
+        if (displayNameText != null) {
+            displayNameText.setText("");
+        }
+        if (emailText != null) {
+            emailText.setText("");
+        }
         authRepository.signOut();
         showShortToast("Sessão terminada");
         navigateToLoginClearingTask();

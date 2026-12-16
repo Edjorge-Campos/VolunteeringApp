@@ -67,10 +67,10 @@ public class RegisterRequestCoordinatorTest {
 
         coordinator.submit(VALID_CREDENTIALS, state -> {
         });
-        repository.completeWithError(new AuthException("Este email já está registado."));
+        repository.completeWithError(new AuthException("O registo público está desativado."));
 
         assertEquals(RegisterState.Status.ERROR, coordinator.getState().getStatus());
-        assertEquals("Este email já está registado.", coordinator.getState().getMessage());
+        assertEquals("O registo público está desativado.", coordinator.getState().getMessage());
     }
 
     @Test
@@ -100,8 +100,13 @@ public class RegisterRequestCoordinatorTest {
         }
 
         @Override
+        public void verifyAdminSession(ResultCallback<AuthenticatedUser> callback) {
+            callback.onError(new AuthException("Sem sessão ativa."));
+        }
+
+        @Override
         public void resolveCurrentUserRole(ResultCallback<UserRole> callback) {
-            callback.onSuccess(UserRole.VOLUNTEER);
+            callback.onSuccess(UserRole.ADMIN);
         }
 
         @Override
@@ -120,7 +125,7 @@ public class RegisterRequestCoordinatorTest {
         }
 
         private void completeSuccessfully() {
-            pendingCallback.onSuccess(new AuthenticatedUser("uid-1", "ana@example.com", "Ana"));
+            pendingCallback.onSuccess(new AuthenticatedUser("uid-1", "ana@example.com", "Ana", UserRole.ADMIN));
         }
 
         private void completeWithError(Exception exception) {

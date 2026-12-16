@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Hook pre-commit de prevenção de fuga de segredos e credenciais Firebase/Android.
+
+STAGED_FILES=$(git diff --cached --name-only --diff-filter=ACMR)
+if [ -z "$STAGED_FILES" ]; then
+    exit 0
+fi
+
+BLOCKED_FILE_REGEX='(^|/)(google-services\.json|.*service-account.*\.json|.*firebase-adminsdk.*\.json|local\.properties|projeto_completo.*\.txt|.*\.jks|.*\.keystore|.*\.p12|.*\.pfx|.*\.pem|.*\.key|\.env(\..+)?)$'
+ALLOWED_EXAMPLE_REGEX='(^|/)\.env\.example$'
+
+HAS_ERROR=0
+
+while IFS= read -r FILE; do
+    [ -z "$FILE" ] && continue
+    if echo "$FILE" | grep -Eq "$ALLOWED_EXAMPLE_REGEX"; then
+        continue
+    fi
+    if echo "$FILE" | grep -Eiq "$BLOCKED_FILE_REGEX"; then
+        echo "[SEGURANÇA] Commit bloqueado: ficheiro sensível detetado no staging -> $FILE" >&2
+        HAS_ERROR=1
+    fi
+done <<< "$STAGED_FILES"
+
+# Inspeciona apenas linhas adicionadas nos ficheiros em staging (excluindo o próprio hook e workflow de scan)
+ADDED_LINES=$(git diff --cached -U0 -- . ':!scripts/git-hooks/pre-commit' ':!.github/workflows/secret-scan.yml' | grep -E '^\+[^+]' || true)
+
+if [ -n "$ADDED_LINES" ]; then
+    if echo "$ADDED_LINES" | grep -Eq 'AIza[0-9A-Za-z_-]{35}'; then
+        echo "[SEGURANÇA] Commit bloqueado: chave Google/Firebase API (AIza...) detetada no diff!" >&2
+        HAS_ERROR=1
+    fi
+    if echo "$ADDED_LINES" | grep -Eq -- '-----BEGIN (RSA |EC |OPENSSH |PRIVATE )?PRIVATE KEY-----'; then
+        echo "[SEGURANÇA] Commit bloqueado: chave privada PEM detetada no diff!" >&2
+        HAS_ERROR=1
+    fi
+    if echo "$ADDED_LINES" | grep -Eq '"private_key_id"[[:space:]]*:|"client_email"[[:space:]]*:[[:space:]]*".*firebase-adminsdk'; then
+        echo "[SEGURANÇA] Commit bloqueado: credencial Service Account do Firebase detetada no diff!" >&2
+        HAS_ERROR=1
+    fi
+    if echo "$ADDED_LINES" | grep -Eq 'dev-waha-api-key-change-this|dev-hook-secret-change-this|birthdaybot-local-2026'; then
+        echo "[SEGURANÇA] Commit bloqueado: segredo default inseguro do WAHA detetado no diff!" >&2
+        HAS_ERROR=1
+    fi
+fi
+
+if [ "$HAS_ERROR" -ne 0 ]; then
+    echo "[SEGURANÇA] Remove os segredos do staging ('git reset HEAD <ficheiro>') antes de fazer commit." >&2
+    exit 1
+fi
+
+exit 0

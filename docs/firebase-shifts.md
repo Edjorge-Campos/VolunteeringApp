@@ -1,13 +1,34 @@
-# Firebase shifts setup
+# Firebase Setup & Admin Access Control
 
-This project intentionally does not contain `app/google-services.json`,
-Firebase service-account keys, or any other credentials. Keep those files
-local or in a secret-managed deployment environment.
+This project intentionally excludes `app/google-services.json`, Firebase service-account keys, `.env` files, and any other credentials (enforced via `.gitignore`, `scripts/git-hooks/pre-commit`, and CI secret scanning).
 
-## Shift document schema
+## Admin-Only Access Model
 
-Create documents in the top-level `turnos` collection. The document ID is the
-stable `shiftId` used by signup documents.
+The Android application enforces **admin-only login** both in the client (`FirebaseAuthRepository` + `BaseActivity`) and in backend `firestore.rules`:
+
+1. In **Firebase Console > Authentication > Settings > User actions**, disable **Enable create (sign-up)** so external users cannot self-register via REST API.
+2. In **Firebase Console > Authentication > Users**, create the administrator account (Email/Password) and copy its **User UID**.
+3. Authorize that UID as an administrator using **either** method below:
+   - **Recommended (No CLI script required — Cloud Firestore Database):**
+     Create a document in the `admins` collection with Document ID equal to the **User UID**:
+     ```json
+     {
+       "email": "admin@example.org",
+       "ativo": true
+     }
+     ```
+     *(Clients can only read their own `admins/{uid}` document; `allow write: if false` ensures only the Firebase Console or Admin SDK can manage admins.)*
+   - **Alternative (Firebase Admin SDK Custom Claim):**
+     Assign custom claim `{ "admin": true }` to the target UID from a trusted server environment.
+
+4. Deploy the hardened Firestore rules from the repository root:
+   ```bash
+   firebase deploy --only firestore:rules
+   ```
+
+## Shift Document Schema
+
+Documents in `turnos/{shiftId}`:
 
 ```json
 {
@@ -17,12 +38,11 @@ stable `shiftId` used by signup documents.
 }
 ```
 
-`DiaDaSemana` is a number from 1 (Monday) to 7 (Sunday), and `Inicio` must be
-`HH:mm`. The Android client queries only shifts with `Status` equal to `open`;
-cancelled shifts remain stored but are not shown in the schedule.
+- `DiaDaSemana`: integer `1` (Monday) to `7` (Sunday).
+- `Inicio`: `HH:mm`.
+- `Status`: `"open"`, `"closed"`, or `"cancelled"`.
 
-Signup documents are created by the app at
-`turnos/{shiftId}/signups/{authUid}`:
+Signup documents at `turnos/{shiftId}/signups/{authUid}` are written atomically via Firestore transactions:
 
 ```json
 {
@@ -31,38 +51,3 @@ Signup documents are created by the app at
   "createdAt": "Firestore server timestamp"
 }
 ```
-
-Do not manually enter a client timestamp for `createdAt`; the app writes a
-server timestamp and the rules require it to match the request time.
-
-## Admin claim
-
-1. In **Authentication > Users**, copy the target user's UID.
-2. From a trusted environment using the Firebase Admin SDK, set the custom
-   claim `{ "admin": true }` for that UID. Never run Admin SDK code in the
-   Android app and never commit its service-account key.
-3. Have the user sign out and sign back in (or refresh the ID token) before
-   testing admin writes. The claim is checked from `request.auth.token.admin`.
-4. Deploy the rules from the repository root:
-
-   ```bash
-   firebase login
-   firebase use <your-firebase-project-id>
-   firebase deploy --only firestore:rules
-   ```
-
-## Signup verification
-
-With a normal email/password account, verify that:
-
-1. An open recurring shift can be read and appears for its weekday.
-2. The app can create exactly one signup and then delete that same signup
-   before the shift starts.
-3. A second create attempt is rejected and an account cannot read, create, or
-   delete another UID's signup.
-4. A cancelled shift is not returned by the schedule and cannot receive a new
-   signup.
-
-With the admin account, verify that a shift with the documented shape can be
-created, updated, and deleted. Invalid or incomplete shift documents should be
-rejected by the deployed rules.

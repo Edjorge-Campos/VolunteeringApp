@@ -6,15 +6,20 @@ import com.example.primeiraapp.domain.BirthdayValidator;
 import com.example.primeiraapp.model.Birthday;
 import com.example.primeiraapp.repository.BirthdayRepository;
 import com.example.primeiraapp.repository.ResultCallback;
+import com.google.android.gms.tasks.Task;
+import com.google.firebase.firestore.DocumentReference;
+import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.FirebaseFirestoreException;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * Implementação Firestore de {@link BirthdayRepository} para a coleção {@code aniversarios}.
+ * Implementação Firestore de {@link BirthdayRepository} para a coleção {@code aniversarios},
+ * com atualização transacional atómica para evitar lost updates concorrentes.
  */
 public class FirebaseBirthdayRepository extends BaseFirestoreRepository implements BirthdayRepository {
 
@@ -28,7 +33,7 @@ public class FirebaseBirthdayRepository extends BaseFirestoreRepository implemen
 
     @Override
     public void getAllBirthdays(ResultCallback<List<Birthday>> callback) {
-        firestore.collection(FirestoreSchema.Birthdays.COLLECTION)
+        getFirestore().collection(FirestoreSchema.Birthdays.COLLECTION)
                 .get()
                 .addOnSuccessListener(snapshot -> {
                     List<Birthday> birthdays = mapQuerySnapshot(snapshot, Birthday.class, Birthday::setId);
@@ -64,7 +69,7 @@ public class FirebaseBirthdayRepository extends BaseFirestoreRepository implemen
         );
 
         forwardVoidTask(
-                firestore.collection(FirestoreSchema.Birthdays.COLLECTION).add(payload),
+                getFirestore().collection(FirestoreSchema.Birthdays.COLLECTION).add(payload),
                 callback
         );
     }
@@ -76,22 +81,26 @@ public class FirebaseBirthdayRepository extends BaseFirestoreRepository implemen
             return;
         }
 
-        Map<String, Object> payload = buildPayload(
-                birthday.getNome(),
-                birthday.getTelefone(),
-                birthday.getWhatsappId(),
-                birthday.getDia(),
-                birthday.getMes(),
-                active,
-                birthday.getCreatedBy()
-        );
+        DocumentReference docRef = getFirestore()
+                .collection(FirestoreSchema.Birthdays.COLLECTION)
+                .document(birthday.getId().trim());
 
-        forwardVoidTask(
-                firestore.collection(FirestoreSchema.Birthdays.COLLECTION)
-                        .document(birthday.getId().trim())
-                        .set(payload),
-                callback
-        );
+        Task<Void> transactionTask = getFirestore().runTransaction(transaction -> {
+            DocumentSnapshot current = transaction.get(docRef);
+            if (!current.exists()) {
+                throw new FirebaseFirestoreException(
+                        "Este aniversário já não existe.",
+                        FirebaseFirestoreException.Code.NOT_FOUND
+                );
+            }
+            Map<String, Object> updates = new HashMap<>(2);
+            updates.put(FirestoreSchema.Birthdays.FIELD_ACTIVE, active);
+            updates.put(FirestoreSchema.Birthdays.FIELD_UPDATED_AT, FieldValue.serverTimestamp());
+            transaction.update(docRef, updates);
+            return null;
+        });
+
+        forwardVoidTask(transactionTask, callback);
     }
 
     @Override
@@ -102,7 +111,7 @@ public class FirebaseBirthdayRepository extends BaseFirestoreRepository implemen
         }
 
         forwardVoidTask(
-                firestore.collection(FirestoreSchema.Birthdays.COLLECTION)
+                getFirestore().collection(FirestoreSchema.Birthdays.COLLECTION)
                         .document(birthdayId.trim())
                         .delete(),
                 callback

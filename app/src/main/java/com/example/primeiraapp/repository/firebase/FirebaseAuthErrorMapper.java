@@ -9,8 +9,8 @@ import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException;
 import com.google.firebase.auth.FirebaseAuthInvalidUserException;
 
 /**
- * Tradutor de exceções do Firebase Authentication para mensagens de domínio amigáveis,
- * diferenciando falhas de registo e falhas de início de sessão.
+ * Tradutor de exceções do Firebase Authentication para mensagens de domínio seguras,
+ * protegendo contra enumeração de contas tanto no login como no registo.
  */
 public final class FirebaseAuthErrorMapper {
 
@@ -18,6 +18,8 @@ public final class FirebaseAuthErrorMapper {
             "Não foi possível criar a conta. Tenta novamente.";
     public static final String DEFAULT_LOGIN_ERROR =
             "Não foi possível iniciar sessão. Tenta novamente.";
+    private static final String INVALID_CREDENTIALS_MESSAGE =
+            "Email ou palavra-passe incorretos.";
     private static final String NETWORK_ERROR_MESSAGE =
             "Não foi possível ligar ao serviço. Verifica a tua ligação à internet e tenta novamente.";
     private static final String TOO_MANY_REQUESTS_MESSAGE =
@@ -35,9 +37,7 @@ public final class FirebaseAuthErrorMapper {
         }
         if (error instanceof FirebaseAuthException) {
             String errorCode = ((FirebaseAuthException) error).getErrorCode();
-            if ("ERROR_EMAIL_ALREADY_IN_USE".equals(errorCode)) {
-                return "Este email já está registado.";
-            }
+            // Anti-enumeração: ERROR_EMAIL_ALREADY_IN_USE não é revelado explicitamente.
             if ("ERROR_INVALID_EMAIL".equals(errorCode)) {
                 return "Introduz um email válido.";
             }
@@ -65,11 +65,9 @@ public final class FirebaseAuthErrorMapper {
                 if ("ERROR_INVALID_EMAIL".equals(code)) {
                     return "Introduz um email válido.";
                 }
-                if ("ERROR_USER_DISABLED".equals(code)) {
-                    return "Esta conta encontra-se desativada.";
-                }
             }
-            return "Email ou palavra-passe incorretos.";
+            // Anti-enumeração: unifica utilizador inexistente, conta desativada e password errada.
+            return INVALID_CREDENTIALS_MESSAGE;
         }
         if (error instanceof FirebaseAuthException) {
             String errorCode = ((FirebaseAuthException) error).getErrorCode();
@@ -81,8 +79,9 @@ public final class FirebaseAuthErrorMapper {
             }
             if ("ERROR_WRONG_PASSWORD".equals(errorCode)
                     || "ERROR_USER_NOT_FOUND".equals(errorCode)
-                    || "ERROR_INVALID_CREDENTIAL".equals(errorCode)) {
-                return "Email ou palavra-passe incorretos.";
+                    || "ERROR_INVALID_CREDENTIAL".equals(errorCode)
+                    || "ERROR_USER_DISABLED".equals(errorCode)) {
+                return INVALID_CREDENTIALS_MESSAGE;
             }
         }
         return DEFAULT_LOGIN_ERROR;
