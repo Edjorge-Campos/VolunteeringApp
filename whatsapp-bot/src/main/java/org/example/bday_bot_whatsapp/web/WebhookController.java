@@ -72,7 +72,8 @@ public class WebhookController {
             return Map.of("status", "ignored");
         }
 
-        if (!wahaService.getGroupId().equals(obterGroupId(payload))) {
+        String configuredGroupId = wahaService.getGroupId();
+        if (configuredGroupId == null || configuredGroupId.isBlank() || !configuredGroupId.equals(obterGroupId(payload))) {
             return Map.of("status", "ignored");
         }
 

@@ -1,23 +1,44 @@
 services:
   waha:
-    image: devlikeapro/waha:latest
+    image: devlikeapro/waha:gows
     container_name: waha
     restart: unless-stopped
     ports:
       - "127.0.0.1:3000:3000"
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
     environment:
       WAHA_API_KEY: ${WAHA_API_KEY:?Defina WAHA_API_KEY no ficheiro .env}
       WAHA_DASHBOARD_USERNAME: ${WAHA_DASHBOARD_USERNAME:?Defina WAHA_DASHBOARD_USERNAME no ficheiro .env}
       WAHA_DASHBOARD_PASSWORD: ${WAHA_DASHBOARD_PASSWORD:?Defina WAHA_DASHBOARD_PASSWORD no ficheiro .env}
-      WHATSAPP_DEFAULT_ENGINE: WEBJS
-      WHATSAPP_HOOK_URL: http://host.docker.internal:8080/webhook
+      WHATSAPP_DEFAULT_ENGINE: GOWS
+      WHATSAPP_HOOK_URL: http://bot:8080/webhook
       WHATSAPP_HOOK_EVENTS: message
       WHATSAPP_HOOK_CUSTOM_HEADERS: "X-Waha-Webhook-Secret:${WAHA_WEBHOOK_SECRET:?Defina WAHA_WEBHOOK_SECRET no ficheiro .env}"
       WHATSAPP_START_SESSION: default
     volumes:
       - waha_sessions:/app/.sessions
 
+  bot:
+    build: .
+    container_name: whatsapp-bot
+    restart: unless-stopped
+    depends_on:
+      - waha
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      TZ: Europe/Lisbon
+      WAHA_BASE_URL: http://waha:3000
+      WAHA_API_KEY: ${WAHA_API_KEY:?Defina WAHA_API_KEY no ficheiro .env}
+      WAHA_WEBHOOK_SECRET: ${WAHA_WEBHOOK_SECRET:?Defina WAHA_WEBHOOK_SECRET no ficheiro .env}
+      WAHA_SESSION: default
+      WAHA_GROUP_ID: ${WAHA_GROUP_ID:-}
+      BIRTHDAYS_SOURCE: ${BIRTHDAYS_SOURCE:-firestore}
+      FIREBASE_ENABLED: ${FIREBASE_ENABLED:-true}
+      FIREBASE_CREDENTIALS_PATH: /app/firebase-service-account.json
+    volumes:
+      - ./firebase-service-account.json:/app/firebase-service-account.json:ro
+      - bot_data:/app/data
+
 volumes:
   waha_sessions:
+  bot_data:

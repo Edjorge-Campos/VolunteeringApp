@@ -106,6 +106,16 @@ class WebhookControllerTest {
     }
 
     @Test
+    void ignoraMensagemQuandoGrupoNaoEstaConfigurado() {
+        when(wahaService.getGroupId()).thenReturn("");
+
+        Map<String, String> response = controller.receber(SECRET, event("!ajuda"));
+
+        assertEquals("ignored", response.get("status"));
+        verify(wahaService, never()).enviarMensagem(anyString(), anyList());
+    }
+
+    @Test
     void rejeitaSegredoDeWebhookInvalido() {
         assertThrows(
                 org.springframework.web.server.ResponseStatusException.class,
