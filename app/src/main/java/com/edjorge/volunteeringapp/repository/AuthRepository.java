@@ -20,5 +20,7 @@ public interface AuthRepository {
 
     void signIn(String email, String password, ResultCallback<AuthenticatedUser> callback);
 
+    void sendPasswordResetEmail(String email, ResultCallback<Void> callback);
+
     void signOut();
 }

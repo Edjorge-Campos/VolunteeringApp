@@ -126,6 +126,11 @@ public class RegisterRequestCoordinatorTest {
         }
 
         @Override
+        public void sendPasswordResetEmail(String email, ResultCallback<Void> callback) {
+            callback.onSuccess(null);
+        }
+
+        @Override
         public void signOut() {
         }
 

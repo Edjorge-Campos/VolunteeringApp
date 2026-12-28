@@ -16,6 +16,7 @@ import com.edjorge.volunteeringapp.repository.firebase.FirebaseShiftRepository;
 import com.edjorge.volunteeringapp.repository.firebase.FirebaseUserRepository;
 import com.edjorge.volunteeringapp.repository.firebase.FirestoreErrorMapper;
 import com.edjorge.volunteeringapp.util.AppLogger;
+import com.edjorge.volunteeringapp.util.DateFormatUtils;
 
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -28,26 +29,38 @@ public class ScheduleViewModel extends ViewModel {
 
     private static final String TAG = "ScheduleVM";
 
+    public enum BusyAction {
+        NONE,
+        SIGNING_UP,
+        SKIPPING_DATE,
+        RESTORING_DATE,
+        CANCELLING_ALL
+    }
+
     public static final class UiState {
         private final boolean loading;
         private final List<Shift> shifts;
         private final Set<String> subscribedShiftIds;
+        private final Set<String> skippedShiftIds;
+        private final String selectedDateShortLabel;
         @Nullable
         private final String currentUserId;
         @Nullable
         private final String statusErrorMessage;
         @Nullable
         private final String busyShiftId;
-        private final boolean busyCancelling;
+        private final BusyAction busyAction;
 
         public UiState(
                 boolean loading,
                 List<Shift> shifts,
                 Set<String> subscribedShiftIds,
+                Set<String> skippedShiftIds,
+                String selectedDateShortLabel,
                 @Nullable String currentUserId,
                 @Nullable String statusErrorMessage,
                 @Nullable String busyShiftId,
-                boolean busyCancelling
+                BusyAction busyAction
         ) {
             this.loading = loading;
             List<Shift> ordered = shifts == null ? new ArrayList<>() : new ArrayList<>(shifts);
@@ -56,10 +69,14 @@ public class ScheduleViewModel extends ViewModel {
             this.subscribedShiftIds = subscribedShiftIds == null
                     ? Collections.emptySet()
                     : Collections.unmodifiableSet(new HashSet<>(subscribedShiftIds));
+            this.skippedShiftIds = skippedShiftIds == null
+                    ? Collections.emptySet()
+                    : Collections.unmodifiableSet(new HashSet<>(skippedShiftIds));
+            this.selectedDateShortLabel = selectedDateShortLabel == null ? "" : selectedDateShortLabel;
             this.currentUserId = currentUserId;
             this.statusErrorMessage = statusErrorMessage;
             this.busyShiftId = busyShiftId;
-            this.busyCancelling = busyCancelling;
+            this.busyAction = busyAction == null ? BusyAction.NONE : busyAction;
         }
 
         public boolean isLoading() {
@@ -72,6 +89,14 @@ public class ScheduleViewModel extends ViewModel {
 
         public Set<String> getSubscribedShiftIds() {
             return subscribedShiftIds;
+        }
+
+        public Set<String> getSkippedShiftIds() {
+            return skippedShiftIds;
+        }
+
+        public String getSelectedDateShortLabel() {
+            return selectedDateShortLabel;
         }
 
         @Nullable
@@ -89,8 +114,8 @@ public class ScheduleViewModel extends ViewModel {
             return busyShiftId;
         }
 
-        public boolean isBusyCancelling() {
-            return busyCancelling;
+        public BusyAction getBusyAction() {
+            return busyAction;
         }
     }
 
@@ -158,19 +183,44 @@ public class ScheduleViewModel extends ViewModel {
         }
     }
 
+    public static final class SkipReminderSyncEvent {
+        private final String isoDate;
+        private final String shiftId;
+        private final boolean skipped;
+
+        public SkipReminderSyncEvent(String isoDate, String shiftId, boolean skipped) {
+            this.isoDate = isoDate;
+            this.shiftId = shiftId;
+            this.skipped = skipped;
+        }
+
+        public String getIsoDate() {
+            return isoDate;
+        }
+
+        public String getShiftId() {
+            return shiftId;
+        }
+
+        public boolean isSkipped() {
+            return skipped;
+        }
+    }
+
     private final ShiftRepository shiftRepository;
     private final UserRepository userRepository;
 
-    private final MutableLiveData<UiState> uiState = new MutableLiveData<>(
-            new UiState(true, Collections.emptyList(), Collections.emptySet(), null, null, null, false)
-    );
+    private final MutableLiveData<UiState> uiState = new MutableLiveData<>();
     private final MutableLiveData<CalendarIndicators> calendarIndicators = new MutableLiveData<>();
     private final MutableLiveData<ToastEvent> toastEvent = new MutableLiveData<>();
+    private final MutableLiveData<SkipReminderSyncEvent> skipReminderSyncEvent = new MutableLiveData<>();
 
     private int selectedYear;
     private int selectedMonth;
     private int selectedDay;
     private Weekday selectedWeekday;
+    private String selectedIsoDate;
+    private String selectedDateShortLabel;
     private boolean initialized = false;
     private long shiftLoadGeneration = 0L;
     private long calendarRefreshGeneration = 0L;
@@ -187,6 +237,19 @@ public class ScheduleViewModel extends ViewModel {
         this.selectedMonth = today.get(Calendar.MONTH);
         this.selectedDay = today.get(Calendar.DAY_OF_MONTH);
         this.selectedWeekday = Weekday.fromCalendar(today);
+        this.selectedIsoDate = DateFormatUtils.formatIsoDate(selectedYear, selectedMonth, selectedDay);
+        this.selectedDateShortLabel = DateFormatUtils.formatDayMonth(selectedDay, selectedMonth + 1);
+        this.uiState.setValue(new UiState(
+                true,
+                Collections.emptyList(),
+                Collections.emptySet(),
+                Collections.emptySet(),
+                selectedDateShortLabel,
+                null,
+                null,
+                null,
+                BusyAction.NONE
+        ));
     }
 
     public LiveData<UiState> getUiState() {
@@ -201,8 +264,16 @@ public class ScheduleViewModel extends ViewModel {
         return toastEvent;
     }
 
+    public LiveData<SkipReminderSyncEvent> getSkipReminderSyncEvent() {
+        return skipReminderSyncEvent;
+    }
+
     public void consumeToastEvent() {
         toastEvent.setValue(null);
+    }
+
+    public void consumeSkipReminderSyncEvent() {
+        skipReminderSyncEvent.setValue(null);
     }
 
     public int getSelectedYear() {
@@ -215,6 +286,10 @@ public class ScheduleViewModel extends ViewModel {
 
     public int getSelectedDay() {
         return selectedDay;
+    }
+
+    public String getSelectedIsoDate() {
+        return selectedIsoDate;
     }
 
     public void initialize(@Nullable AuthenticatedUser currentUser) {
@@ -230,11 +305,13 @@ public class ScheduleViewModel extends ViewModel {
         selectedMonth = month;
         selectedDay = dayOfMonth;
         selectedWeekday = Weekday.fromDate(year, month, dayOfMonth);
-        loadShiftsForWeekday(selectedWeekday, currentUser);
+        selectedIsoDate = DateFormatUtils.formatIsoDate(year, month, dayOfMonth);
+        selectedDateShortLabel = DateFormatUtils.formatDayMonth(dayOfMonth, month + 1);
+        loadShiftsForWeekday(selectedWeekday, selectedIsoDate, currentUser);
     }
 
     public void refresh(@Nullable AuthenticatedUser currentUser) {
-        loadShiftsForWeekday(selectedWeekday, currentUser);
+        loadShiftsForWeekday(selectedWeekday, selectedIsoDate, currentUser);
         refreshCalendarIndicators(currentUser);
     }
 
@@ -249,7 +326,7 @@ public class ScheduleViewModel extends ViewModel {
             return;
         }
 
-        setBusyState(shiftId, false);
+        setBusyState(shiftId, BusyAction.SIGNING_UP);
 
         userRepository.getProfile(
                 currentUser.getUid(),
@@ -288,14 +365,76 @@ public class ScheduleViewModel extends ViewModel {
         );
     }
 
+    public void skipShiftForSelectedDate(Shift shift, AuthenticatedUser currentUser) {
+        String shiftId = shift.getId();
+        String dateIso = selectedIsoDate;
+        setBusyState(shiftId, BusyAction.SKIPPING_DATE);
+
+        shiftRepository.skipShiftForDate(shiftId, currentUser.getUid(), dateIso, new ResultCallback<Void>() {
+            @Override
+            public void onSuccess(Void result) {
+                skipReminderSyncEvent.setValue(new SkipReminderSyncEvent(dateIso, shiftId, true));
+                toastEvent.setValue(new ToastEvent(
+                        "Marcado como ausente apenas no dia " + selectedDateShortLabel + ".",
+                        false
+                ));
+                refresh(currentUser);
+            }
+
+            @Override
+            public void onError(Exception error) {
+                clearBusyState();
+                toastEvent.setValue(new ToastEvent(
+                        FirestoreErrorMapper.toUserMessage(
+                                error,
+                                "Não foi possível marcar ausência neste dia."
+                        ),
+                        true
+                ));
+                AppLogger.e(TAG, "Erro ao marcar ausência pontual no turno", error);
+            }
+        });
+    }
+
+    public void undoSkipShiftForSelectedDate(Shift shift, AuthenticatedUser currentUser) {
+        String shiftId = shift.getId();
+        String dateIso = selectedIsoDate;
+        setBusyState(shiftId, BusyAction.RESTORING_DATE);
+
+        shiftRepository.undoSkipShiftForDate(shiftId, currentUser.getUid(), dateIso, new ResultCallback<Void>() {
+            @Override
+            public void onSuccess(Void result) {
+                skipReminderSyncEvent.setValue(new SkipReminderSyncEvent(dateIso, shiftId, false));
+                toastEvent.setValue(new ToastEvent(
+                        "Participação reposta para o dia " + selectedDateShortLabel + ".",
+                        false
+                ));
+                refresh(currentUser);
+            }
+
+            @Override
+            public void onError(Exception error) {
+                clearBusyState();
+                toastEvent.setValue(new ToastEvent(
+                        FirestoreErrorMapper.toUserMessage(
+                                error,
+                                "Não foi possível repor a participação neste dia."
+                        ),
+                        true
+                ));
+                AppLogger.e(TAG, "Erro ao repor participação pontual no turno", error);
+            }
+        });
+    }
+
     public void cancelSignUp(Shift shift, AuthenticatedUser currentUser) {
         String shiftId = shift.getId();
-        setBusyState(shiftId, true);
+        setBusyState(shiftId, BusyAction.CANCELLING_ALL);
 
         shiftRepository.cancelSignUp(shiftId, currentUser.getUid(), new ResultCallback<Void>() {
             @Override
             public void onSuccess(Void result) {
-                toastEvent.setValue(new ToastEvent("Inscrição cancelada com sucesso.", false));
+                toastEvent.setValue(new ToastEvent("Inscrição semanal cancelada.", false));
                 refresh(currentUser);
             }
 
@@ -342,10 +481,25 @@ public class ScheduleViewModel extends ViewModel {
         );
     }
 
-    private void loadShiftsForWeekday(Weekday weekday, @Nullable AuthenticatedUser currentUser) {
+    private void loadShiftsForWeekday(
+            Weekday weekday,
+            String isoDate,
+            @Nullable AuthenticatedUser currentUser
+    ) {
         long generation = ++shiftLoadGeneration;
         String uid = currentUser != null ? currentUser.getUid() : null;
-        uiState.setValue(new UiState(true, Collections.emptyList(), Collections.emptySet(), uid, null, null, false));
+        String shortLabel = selectedDateShortLabel;
+        uiState.setValue(new UiState(
+                true,
+                Collections.emptyList(),
+                Collections.emptySet(),
+                Collections.emptySet(),
+                shortLabel,
+                uid,
+                null,
+                null,
+                BusyAction.NONE
+        ));
 
         shiftRepository.getOpenShiftsByWeekday(weekday, new ResultCallback<List<Shift>>() {
             @Override
@@ -354,7 +508,17 @@ public class ScheduleViewModel extends ViewModel {
                     return;
                 }
                 if (shifts.isEmpty() || uid == null) {
-                    uiState.setValue(new UiState(false, shifts, Collections.emptySet(), uid, null, null, false));
+                    uiState.setValue(new UiState(
+                            false,
+                            shifts,
+                            Collections.emptySet(),
+                            Collections.emptySet(),
+                            shortLabel,
+                            uid,
+                            null,
+                            null,
+                            BusyAction.NONE
+                    ));
                     return;
                 }
 
@@ -364,7 +528,64 @@ public class ScheduleViewModel extends ViewModel {
                         if (generation != shiftLoadGeneration) {
                             return;
                         }
-                        uiState.setValue(new UiState(false, shifts, userShiftIds, uid, null, null, false));
+                        if (userShiftIds.isEmpty()) {
+                            uiState.setValue(new UiState(
+                                    false,
+                                    shifts,
+                                    Collections.emptySet(),
+                                    Collections.emptySet(),
+                                    shortLabel,
+                                    uid,
+                                    null,
+                                    null,
+                                    BusyAction.NONE
+                            ));
+                            return;
+                        }
+
+                        shiftRepository.getSkippedShiftIdsForDate(
+                                uid,
+                                isoDate,
+                                shifts,
+                                new ResultCallback<Set<String>>() {
+                                    @Override
+                                    public void onSuccess(Set<String> skippedIds) {
+                                        if (generation != shiftLoadGeneration) {
+                                            return;
+                                        }
+                                        uiState.setValue(new UiState(
+                                                false,
+                                                shifts,
+                                                userShiftIds,
+                                                skippedIds,
+                                                shortLabel,
+                                                uid,
+                                                null,
+                                                null,
+                                                BusyAction.NONE
+                                        ));
+                                    }
+
+                                    @Override
+                                    public void onError(Exception error) {
+                                        if (generation != shiftLoadGeneration) {
+                                            return;
+                                        }
+                                        AppLogger.w(TAG, "Erro ao verificar ausências pontuais", error);
+                                        uiState.setValue(new UiState(
+                                                false,
+                                                shifts,
+                                                userShiftIds,
+                                                Collections.emptySet(),
+                                                shortLabel,
+                                                uid,
+                                                null,
+                                                null,
+                                                BusyAction.NONE
+                                        ));
+                                    }
+                                }
+                        );
                     }
 
                     @Override
@@ -377,10 +598,12 @@ public class ScheduleViewModel extends ViewModel {
                                 false,
                                 Collections.emptyList(),
                                 Collections.emptySet(),
+                                Collections.emptySet(),
+                                shortLabel,
                                 uid,
                                 "Não foi possível verificar as inscrições.",
                                 null,
-                                false
+                                BusyAction.NONE
                         ));
                         toastEvent.setValue(new ToastEvent(
                                 FirestoreErrorMapper.toUserMessage(
@@ -403,10 +626,12 @@ public class ScheduleViewModel extends ViewModel {
                         false,
                         Collections.emptyList(),
                         Collections.emptySet(),
+                        Collections.emptySet(),
+                        shortLabel,
                         uid,
                         "Não foi possível carregar os turnos.",
                         null,
-                        false
+                        BusyAction.NONE
                 ));
                 toastEvent.setValue(new ToastEvent(
                         FirestoreErrorMapper.toUserMessage(error, "Não foi possível consultar os turnos."),
@@ -487,7 +712,7 @@ public class ScheduleViewModel extends ViewModel {
         });
     }
 
-    private void setBusyState(String shiftId, boolean cancelling) {
+    private void setBusyState(String shiftId, BusyAction action) {
         UiState current = uiState.getValue();
         if (current == null) {
             return;
@@ -496,10 +721,12 @@ public class ScheduleViewModel extends ViewModel {
                 current.isLoading(),
                 current.getShifts(),
                 current.getSubscribedShiftIds(),
+                current.getSkippedShiftIds(),
+                current.getSelectedDateShortLabel(),
                 current.getCurrentUserId(),
                 current.getStatusErrorMessage(),
                 shiftId,
-                cancelling
+                action
         ));
     }
 
@@ -512,10 +739,12 @@ public class ScheduleViewModel extends ViewModel {
                 current.isLoading(),
                 current.getShifts(),
                 current.getSubscribedShiftIds(),
+                current.getSkippedShiftIds(),
+                current.getSelectedDateShortLabel(),
                 current.getCurrentUserId(),
                 current.getStatusErrorMessage(),
                 null,
-                false
+                BusyAction.NONE
         ));
     }
 

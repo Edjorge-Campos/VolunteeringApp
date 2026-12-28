@@ -35,4 +35,20 @@ public final class DateFormatUtils {
     public static String formatDayMonth(int day, int month) {
         return String.format(PT_PT, "%02d/%02d", day, month);
     }
+
+    public static String formatIsoDate(int year, int monthZeroBased, int dayOfMonth) {
+        return String.format(Locale.ROOT, "%04d-%02d-%02d", year, monthZeroBased + 1, dayOfMonth);
+    }
+
+    public static String formatIsoDate(Calendar date) {
+        return formatIsoDate(
+                date.get(Calendar.YEAR),
+                date.get(Calendar.MONTH),
+                date.get(Calendar.DAY_OF_MONTH)
+        );
+    }
+
+    public static String formatDisplayDate(int year, int monthZeroBased, int dayOfMonth) {
+        return String.format(PT_PT, "%02d/%02d/%04d", dayOfMonth, monthZeroBased + 1, year);
+    }
 }

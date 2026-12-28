@@ -2,6 +2,7 @@ package com.edjorge.volunteeringapp;
 
 import com.edjorge.volunteeringapp.model.Birthday;
 import com.edjorge.volunteeringapp.model.Shift;
+import com.edjorge.volunteeringapp.model.ShiftAbsence;
 import com.edjorge.volunteeringapp.model.UserProfile;
 import com.edjorge.volunteeringapp.model.WeeklyAvailability;
 import com.edjorge.volunteeringapp.model.enums.ShiftEnrollmentState;
@@ -66,6 +67,7 @@ public class DomainModelsAndEnumsTest {
         assertFalse(closed.canUserSignUp("uid-1", false));
 
         assertEquals(ShiftEnrollmentState.SUBSCRIBED, morning.resolveEnrollmentState("uid-1", true));
+        assertEquals(ShiftEnrollmentState.SKIPPED_DATE, morning.resolveEnrollmentState("uid-1", true, true));
         assertEquals(ShiftEnrollmentState.AVAILABLE, morning.resolveEnrollmentState("uid-1", false));
         assertEquals(ShiftEnrollmentState.REQUIRES_AUTH, morning.resolveEnrollmentState(null, false));
         assertEquals(ShiftEnrollmentState.CLOSED, closed.resolveEnrollmentState("uid-1", false));
@@ -114,5 +116,13 @@ public class DomainModelsAndEnumsTest {
         UserProfile withEmailOnly = new UserProfile("u1", "joao.silva@example.com", "", "");
         assertEquals("joao.silva@example.com", withEmailOnly.getEffectiveDisplayName("Utilizador"));
         assertEquals("Joao silva", UserProfile.extractFallbackName(null, "joao.silva@example.com"));
+    }
+
+    @Test
+    public void shiftAbsenceValidationAndDocId() {
+        assertTrue(ShiftAbsence.isValidIsoDate("2026-12-28"));
+        assertFalse(ShiftAbsence.isValidIsoDate("28/12/2026"));
+        assertFalse(ShiftAbsence.isValidIsoDate(null));
+        assertEquals("2026-12-28_uid-1", ShiftAbsence.buildDocumentId("2026-12-28", "uid-1"));
     }
 }

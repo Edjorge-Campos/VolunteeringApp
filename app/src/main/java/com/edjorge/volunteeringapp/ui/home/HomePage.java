@@ -15,6 +15,7 @@ import com.edjorge.volunteeringapp.model.Shift;
 import com.edjorge.volunteeringapp.model.UserProfile;
 import com.edjorge.volunteeringapp.model.enums.UserRole;
 import com.edjorge.volunteeringapp.model.enums.Weekday;
+import com.edjorge.volunteeringapp.notifications.AdminLowAttendanceScheduler;
 import com.edjorge.volunteeringapp.repository.ResultCallback;
 import com.edjorge.volunteeringapp.repository.ShiftRepository;
 import com.edjorge.volunteeringapp.repository.UserRepository;
@@ -109,6 +110,7 @@ public class HomePage extends BaseActivity {
             @Override
             public void onSuccess(UserRole role) {
                 boolean isAdmin = role != null && role.isAdmin();
+                AdminLowAttendanceScheduler.syncAdminAlertSchedule(HomePage.this, isAdmin);
                 if (availabilityCard != null) {
                     availabilityCard.setVisibility(isAdmin ? View.VISIBLE : View.GONE);
                 }

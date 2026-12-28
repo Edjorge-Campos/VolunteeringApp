@@ -31,17 +31,23 @@ public final class ShiftAdapter extends RecyclerView.Adapter<ShiftAdapter.ViewHo
     public interface ShiftActionListener {
         void onSignUpRequested(Shift shift);
 
+        void onSkipDateRequested(Shift shift);
+
+        void onUndoSkipDateRequested(Shift shift);
+
         void onCancelSignUpRequested(Shift shift);
     }
 
     private final ShiftActionListener actionListener;
     private final List<Shift> shifts = new ArrayList<>();
     private Set<String> subscribedShiftIds = Collections.emptySet();
+    private Set<String> skippedShiftIds = Collections.emptySet();
+    private String selectedDateShortLabel = "";
     @Nullable
     private String currentUserId;
     @Nullable
     private String busyShiftId;
-    private boolean busyCancelling;
+    private ScheduleViewModel.BusyAction busyAction = ScheduleViewModel.BusyAction.NONE;
 
     public ShiftAdapter(ShiftActionListener actionListener) {
         this.actionListener = actionListener;
@@ -51,9 +57,11 @@ public final class ShiftAdapter extends RecyclerView.Adapter<ShiftAdapter.ViewHo
         shifts.clear();
         shifts.addAll(state.getShifts());
         subscribedShiftIds = new HashSet<>(state.getSubscribedShiftIds());
+        skippedShiftIds = new HashSet<>(state.getSkippedShiftIds());
+        selectedDateShortLabel = state.getSelectedDateShortLabel();
         currentUserId = state.getCurrentUserId();
         busyShiftId = state.getBusyShiftId();
-        busyCancelling = state.isBusyCancelling();
+        busyAction = state.getBusyAction();
         notifyDataSetChanged();
     }
 
@@ -69,8 +77,18 @@ public final class ShiftAdapter extends RecyclerView.Adapter<ShiftAdapter.ViewHo
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         Shift shift = shifts.get(position);
         boolean isSubscribed = currentUserId != null && subscribedShiftIds.contains(shift.getId());
+        boolean isSkipped = isSubscribed && skippedShiftIds.contains(shift.getId());
         boolean isBusy = busyShiftId != null && busyShiftId.equals(shift.getId());
-        holder.bind(shift, currentUserId, isSubscribed, isBusy, busyCancelling, actionListener);
+        holder.bind(
+                shift,
+                currentUserId,
+                isSubscribed,
+                isSkipped,
+                selectedDateShortLabel,
+                isBusy,
+                busyAction,
+                actionListener
+        );
     }
 
     @Override
@@ -86,6 +104,7 @@ public final class ShiftAdapter extends RecyclerView.Adapter<ShiftAdapter.ViewHo
         private final TextView tvShiftSubtitle;
         private final TextView tvStatusBadge;
         private final Button primaryButton;
+        private final Button skipDateButton;
         private final Button cancelButton;
 
         ViewHolder(@NonNull View itemView) {
@@ -97,6 +116,7 @@ public final class ShiftAdapter extends RecyclerView.Adapter<ShiftAdapter.ViewHo
             tvShiftSubtitle = itemView.findViewById(R.id.tvShiftSubtitle);
             tvStatusBadge = itemView.findViewById(R.id.tvShiftStatusBadge);
             primaryButton = itemView.findViewById(R.id.btnShiftPrimary);
+            skipDateButton = itemView.findViewById(R.id.btnShiftSkipDate);
             cancelButton = itemView.findViewById(R.id.btnShiftCancel);
         }
 
@@ -104,15 +124,17 @@ public final class ShiftAdapter extends RecyclerView.Adapter<ShiftAdapter.ViewHo
                 Shift shift,
                 @Nullable String currentUserId,
                 boolean isSubscribed,
+                boolean isSkipped,
+                String dateShort,
                 boolean isBusy,
-                boolean busyCancelling,
+                ScheduleViewModel.BusyAction busyAction,
                 ShiftActionListener listener
         ) {
             Context context = itemView.getContext();
             tvShiftTime.setText("Início às " + shift.getFormattedStartTime());
             tvShiftSubtitle.setText("Turno semanal · " + shift.getWeekdayDisplayName());
 
-            ShiftEnrollmentState state = shift.resolveEnrollmentState(currentUserId, isSubscribed);
+            ShiftEnrollmentState state = shift.resolveEnrollmentState(currentUserId, isSubscribed, isSkipped);
             tvStatusBadge.setText(state.getBadgeLabel());
 
             switch (state) {
@@ -124,9 +146,46 @@ public final class ShiftAdapter extends RecyclerView.Adapter<ShiftAdapter.ViewHo
                     shiftIcon.setImageTintList(ColorStateList.valueOf(color(context, R.color.primary)));
 
                     primaryButton.setVisibility(View.GONE);
-                    cancelButton.setText(isBusy && busyCancelling ? "A cancelar…" : state.getActionLabel());
+                    primaryButton.setOnClickListener(null);
+
+                    skipDateButton.setText(isBusy && busyAction == ScheduleViewModel.BusyAction.SKIPPING_DATE
+                            ? "A marcar ausência…"
+                            : "Faltar só neste dia (" + dateShort + ")");
+                    skipDateButton.setEnabled(!isBusy);
+                    skipDateButton.setVisibility(View.VISIBLE);
+                    skipDateButton.setOnClickListener(v -> listener.onSkipDateRequested(shift));
+
+                    cancelButton.setText(isBusy && busyAction == ScheduleViewModel.BusyAction.CANCELLING_ALL
+                            ? "A cancelar…"
+                            : state.getActionLabel());
                     cancelButton.setEnabled(!isBusy);
                     cancelButton.setVisibility(View.VISIBLE);
+                    cancelButton.setOnClickListener(v -> listener.onCancelSignUpRequested(shift));
+                    break;
+
+                case SKIPPED_DATE:
+                    tvStatusBadge.setBackgroundResource(R.drawable.bg_badge_warning);
+                    tvStatusBadge.setTextColor(color(context, R.color.status_warning_text));
+                    cardRoot.setStrokeColor(color(context, R.color.secondary_container_stroke));
+                    iconContainer.setBackgroundResource(R.drawable.bg_icon_badge_amber);
+                    shiftIcon.setImageTintList(ColorStateList.valueOf(color(context, R.color.secondary)));
+
+                    primaryButton.setText(isBusy && busyAction == ScheduleViewModel.BusyAction.RESTORING_DATE
+                            ? "A repor participação…"
+                            : "Voltar a participar (" + dateShort + ")");
+                    primaryButton.setEnabled(!isBusy);
+                    primaryButton.setVisibility(View.VISIBLE);
+                    primaryButton.setOnClickListener(v -> listener.onUndoSkipDateRequested(shift));
+
+                    skipDateButton.setVisibility(View.GONE);
+                    skipDateButton.setOnClickListener(null);
+
+                    cancelButton.setText(isBusy && busyAction == ScheduleViewModel.BusyAction.CANCELLING_ALL
+                            ? "A cancelar…"
+                            : "Cancelar todas as semanas");
+                    cancelButton.setEnabled(!isBusy);
+                    cancelButton.setVisibility(View.VISIBLE);
+                    cancelButton.setOnClickListener(v -> listener.onCancelSignUpRequested(shift));
                     break;
 
                 case CLOSED:
@@ -139,7 +198,11 @@ public final class ShiftAdapter extends RecyclerView.Adapter<ShiftAdapter.ViewHo
                     primaryButton.setText(state.getActionLabel());
                     primaryButton.setEnabled(false);
                     primaryButton.setVisibility(View.VISIBLE);
+                    primaryButton.setOnClickListener(null);
+                    skipDateButton.setVisibility(View.GONE);
+                    skipDateButton.setOnClickListener(null);
                     cancelButton.setVisibility(View.GONE);
+                    cancelButton.setOnClickListener(null);
                     break;
 
                 case REQUIRES_AUTH:
@@ -151,17 +214,18 @@ public final class ShiftAdapter extends RecyclerView.Adapter<ShiftAdapter.ViewHo
                     iconContainer.setBackgroundResource(R.drawable.bg_icon_badge_emerald);
                     shiftIcon.setImageTintList(ColorStateList.valueOf(color(context, R.color.primary)));
 
-                    primaryButton.setText(isBusy && !busyCancelling
+                    primaryButton.setText(isBusy && busyAction == ScheduleViewModel.BusyAction.SIGNING_UP
                             ? "A preparar inscrição semanal…"
                             : state.getActionLabel());
                     primaryButton.setEnabled(!isBusy && state.isPrimaryActionEnabled());
                     primaryButton.setVisibility(View.VISIBLE);
+                    primaryButton.setOnClickListener(v -> listener.onSignUpRequested(shift));
+                    skipDateButton.setVisibility(View.GONE);
+                    skipDateButton.setOnClickListener(null);
                     cancelButton.setVisibility(View.GONE);
+                    cancelButton.setOnClickListener(null);
                     break;
             }
-
-            primaryButton.setOnClickListener(v -> listener.onSignUpRequested(shift));
-            cancelButton.setOnClickListener(v -> listener.onCancelSignUpRequested(shift));
         }
 
         private int color(Context context, int colorRes) {

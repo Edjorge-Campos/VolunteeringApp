@@ -88,4 +88,23 @@ public final class FirebaseAuthErrorMapper {
     public static AuthException toLoginException(@Nullable Exception error) {
         return new AuthException(toLoginMessage(error), error);
     }
+
+    public static String toPasswordResetMessage(@Nullable Exception error) {
+        if (error instanceof AuthException && error.getMessage() != null) {
+            return error.getMessage();
+        }
+        if (error instanceof FirebaseNetworkException) {
+            return NETWORK_ERROR_MESSAGE;
+        }
+        if (error instanceof FirebaseAuthException) {
+            String errorCode = ((FirebaseAuthException) error).getErrorCode();
+            if ("ERROR_INVALID_EMAIL".equals(errorCode)) {
+                return "Introduz um email válido.";
+            }
+            if ("ERROR_TOO_MANY_REQUESTS".equals(errorCode)) {
+                return TOO_MANY_REQUESTS_MESSAGE;
+            }
+        }
+        return "Não foi possível enviar o email de recuperação. Tenta novamente.";
+    }
 }

@@ -3,6 +3,7 @@ package com.edjorge.volunteeringapp.repository.firebase;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.edjorge.volunteeringapp.domain.EmailValidator;
 import com.edjorge.volunteeringapp.model.AuthException;
 import com.edjorge.volunteeringapp.model.AuthenticatedUser;
 import com.edjorge.volunteeringapp.model.enums.UserRole;
@@ -10,6 +11,8 @@ import com.edjorge.volunteeringapp.repository.AuthRepository;
 import com.edjorge.volunteeringapp.repository.ResultCallback;
 import com.google.firebase.FirebaseNetworkException;
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseAuthException;
+import com.google.firebase.auth.FirebaseAuthInvalidUserException;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.FirebaseFirestoreException;
@@ -105,6 +108,36 @@ public class FirebaseAuthRepository implements AuthRepository {
                         return;
                     }
                     verifyAuthenticatedAuthorization(true, callback);
+                });
+    }
+
+    @Override
+    public void sendPasswordResetEmail(String email, ResultCallback<Void> callback) {
+        String cleanEmail = email == null ? "" : email.trim();
+        if (!EmailValidator.isValid(cleanEmail)) {
+            callback.onError(new AuthException("Introduz um email válido."));
+            return;
+        }
+        auth.sendPasswordResetEmail(cleanEmail)
+                .addOnCompleteListener(task -> {
+                    if (task.isSuccessful()) {
+                        callback.onSuccess(null);
+                        return;
+                    }
+                    Exception error = task.getException();
+                    if (error instanceof FirebaseAuthInvalidUserException) {
+                        callback.onSuccess(null);
+                        return;
+                    }
+                    if (error instanceof FirebaseAuthException
+                            && "ERROR_USER_NOT_FOUND".equals(((FirebaseAuthException) error).getErrorCode())) {
+                        callback.onSuccess(null);
+                        return;
+                    }
+                    callback.onError(new AuthException(
+                            FirebaseAuthErrorMapper.toPasswordResetMessage(error),
+                            error
+                    ));
                 });
     }
 

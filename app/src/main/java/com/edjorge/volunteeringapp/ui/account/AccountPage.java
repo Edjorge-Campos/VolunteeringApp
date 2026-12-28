@@ -22,6 +22,7 @@ import com.edjorge.volunteeringapp.model.AuthenticatedUser;
 import com.edjorge.volunteeringapp.model.Shift;
 import com.edjorge.volunteeringapp.model.UserProfile;
 import com.edjorge.volunteeringapp.model.WeeklyAvailability;
+import com.edjorge.volunteeringapp.notifications.AdminLowAttendanceScheduler;
 import com.edjorge.volunteeringapp.notifications.ShiftReminderPreferences;
 import com.edjorge.volunteeringapp.notifications.ShiftReminderScheduler;
 import com.edjorge.volunteeringapp.repository.ResultCallback;
@@ -331,6 +332,7 @@ public class AccountPage extends BaseActivity {
             emailText.setText("");
         }
         ShiftReminderScheduler.clearAll(this);
+        AdminLowAttendanceScheduler.clear(this);
         authRepository.signOut();
         showShortToast("Sessão terminada");
         navigateToLoginClearingTask();

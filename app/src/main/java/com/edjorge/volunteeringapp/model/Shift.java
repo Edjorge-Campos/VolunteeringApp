@@ -120,9 +120,20 @@ public class Shift implements Comparable<Shift> {
 
     @Exclude
     public ShiftEnrollmentState resolveEnrollmentState(@Nullable String currentUserId, boolean alreadySubscribed) {
+        return resolveEnrollmentState(currentUserId, alreadySubscribed, false);
+    }
+
+    @Exclude
+    public ShiftEnrollmentState resolveEnrollmentState(
+            @Nullable String currentUserId,
+            boolean alreadySubscribed,
+            boolean skippedForDate
+    ) {
         boolean authenticated = currentUserId != null && !currentUserId.trim().isEmpty();
         if (authenticated && alreadySubscribed) {
-            return ShiftEnrollmentState.SUBSCRIBED;
+            return skippedForDate
+                    ? ShiftEnrollmentState.SKIPPED_DATE
+                    : ShiftEnrollmentState.SUBSCRIBED;
         }
         if (!isOpen()) {
             return ShiftEnrollmentState.CLOSED;

@@ -50,6 +50,17 @@ public final class FirestoreSchema {
         }
     }
 
+    public static final class Absences {
+        public static final String SUBCOLLECTION = "absences";
+        public static final String FIELD_USER_ID = "userId";
+        public static final String FIELD_SHIFT_ID = "shiftId";
+        public static final String FIELD_DATE = "date";
+        public static final String FIELD_CREATED_AT = "createdAt";
+
+        private Absences() {
+        }
+    }
+
     public static final class Birthdays {
         public static final String COLLECTION = "aniversarios";
         public static final String FIELD_NAME = "nome";

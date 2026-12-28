@@ -18,6 +18,14 @@
     public void set*(***);
 }
 
+-keep class com.edjorge.volunteeringapp.model.ShiftAbsence {
+    public <init>();
+    @com.google.firebase.firestore.PropertyName <fields>;
+    @com.google.firebase.firestore.PropertyName <methods>;
+    public *** get*();
+    public void set*(***);
+}
+
 -keep class com.edjorge.volunteeringapp.model.Birthday {
     public <init>();
     public *** get*();

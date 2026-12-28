@@ -62,6 +62,9 @@
             android:name=".notifications.ShiftReminderReceiver"
             android:exported="false" />
         <receiver
+            android:name=".notifications.AdminLowAttendanceReceiver"
+            android:exported="false" />
+        <receiver
             android:name=".notifications.ShiftReminderBootReceiver"
             android:exported="false">
             <intent-filter>

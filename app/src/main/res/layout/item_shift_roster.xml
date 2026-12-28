@@ -42,6 +42,20 @@
                 tools:text="Aberto" />
         </LinearLayout>
 
+        <TextView
+            android:id="@+id/rosterLowAttendanceWarning"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_badge_warning"
+            android:fontFamily="sans-serif-medium"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="8dp"
+            android:textColor="@color/status_warning_text"
+            android:textSize="12sp"
+            android:visibility="gone"
+            tools:text="Poucos voluntários: menos de 3 confirmados neste dia." />
+
         <View
             android:layout_width="match_parent"
             android:layout_height="1dp"
@@ -66,5 +80,49 @@
             android:textColor="@color/text_secondary"
             android:textSize="14sp"
             tools:text="• Nome da pessoa&#10;• Nome da pessoa" />
+
+        <TextView
+            android:id="@+id/rosterAbsentNames"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:lineSpacingExtra="4dp"
+            android:textColor="@color/status_warning_text"
+            android:textSize="13sp"
+            android:visibility="gone"
+            tools:text="Ausentes neste dia:&#10;• João Silva" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnManageShiftStatus"
+                style="@style/Widget.App.Button.Secondary"
+                android:layout_width="0dp"
+                android:layout_height="42dp"
+                android:layout_marginEnd="8dp"
+                android:layout_weight="1"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minHeight="42dp"
+                android:text="Alterar estado"
+                android:textSize="13sp"
+                app:cornerRadius="10dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDeleteShift"
+                style="@style/Widget.App.Button.DestructiveOutlined"
+                android:layout_width="wrap_content"
+                android:layout_height="42dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minHeight="42dp"
+                android:text="Eliminar"
+                android:textSize="13sp"
+                app:cornerRadius="10dp" />
+        </LinearLayout>
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

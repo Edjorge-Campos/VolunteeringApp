@@ -11,6 +11,11 @@
     <string name="login_divider_or">ou</string>
     <string name="create_account_link">Criar conta</string>
     <string name="login_link">Já tenho uma conta</string>
+    <string name="login_forgot_password">Esqueci-me da palavra-passe</string>
+    <string name="login_reset_title">Recuperar palavra-passe</string>
+    <string name="login_reset_message">Indica o teu email para receberes um link de redefinição.</string>
+    <string name="login_reset_send">Enviar</string>
+    <string name="login_reset_sent">Se existir uma conta associada a este email, enviámos instruções para redefinir a palavra-passe.</string>
 
     <!-- Registo e Perfil Inicial -->
     <string name="register_title">Criar conta</string>
@@ -52,9 +57,9 @@
     <string name="home_schedules_desc">Consulta o calendário mensal e gere as tuas inscrições em turnos abertos.</string>
     <string name="home_schedules_action">Consultar turnos</string>
 
-    <string name="home_availability_title">Pessoas por turno</string>
-    <string name="home_availability_desc">Consulta quem está inscrito em cada turno semanal.</string>
-    <string name="home_availability_action">Ver inscritos</string>
+    <string name="home_availability_title">Gestão de Turnos e Inscritos</string>
+    <string name="home_availability_desc">Cria ou gere turnos e consulta quem está inscrito em cada dia.</string>
+    <string name="home_availability_action">Gerir turnos</string>
     <string name="home_summary_badge">Escala semanal</string>
 
     <string name="home_birthdays_title">Aniversários da Equipa</string>

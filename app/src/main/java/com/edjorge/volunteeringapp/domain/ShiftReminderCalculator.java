@@ -3,9 +3,13 @@ package com.edjorge.volunteeringapp.domain;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.edjorge.volunteeringapp.model.ShiftSignup;
 import com.edjorge.volunteeringapp.model.enums.Weekday;
 
 import java.util.Calendar;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.TimeZone;
 import java.util.regex.Pattern;
 
@@ -13,6 +17,9 @@ public final class ShiftReminderCalculator {
 
     public static final int DEFAULT_LEAD_MINUTES = 60;
     public static final int[] LEAD_TIME_OPTIONS_MINUTES = {30, 60, 120, 1440};
+    public static final int ADMIN_ALERT_HOUR = 16;
+    public static final int ADMIN_ALERT_MINUTE = 0;
+    public static final int MIN_VOLUNTEERS_PER_SHIFT = 3;
 
     private static final Pattern TIME_PATTERN = Pattern.compile("^\\d{2}:\\d{2}$");
     private static final int REQUEST_CODE_BASE = 10_000;
@@ -89,5 +96,50 @@ public final class ShiftReminderCalculator {
             }
         }
         return 1;
+    }
+
+    public static long computeNextDailyTimeMillis(
+            int hour,
+            int minute,
+            long nowMillis,
+            @NonNull TimeZone timeZone
+    ) {
+        if (hour < 0 || hour > 23 || minute < 0 || minute > 59) {
+            return -1L;
+        }
+        Calendar target = Calendar.getInstance(timeZone);
+        target.setTimeInMillis(nowMillis);
+        target.set(Calendar.HOUR_OF_DAY, hour);
+        target.set(Calendar.MINUTE, minute);
+        target.set(Calendar.SECOND, 0);
+        target.set(Calendar.MILLISECOND, 0);
+        if (target.getTimeInMillis() <= nowMillis) {
+            target.add(Calendar.DAY_OF_YEAR, 1);
+        }
+        return target.getTimeInMillis();
+    }
+
+    public static int countEffectiveSignups(
+            @Nullable List<ShiftSignup> signups,
+            @Nullable Set<String> absentUserIds
+    ) {
+        if (signups == null || signups.isEmpty()) {
+            return 0;
+        }
+        Set<String> counted = new HashSet<>();
+        for (ShiftSignup signup : signups) {
+            if (signup == null || signup.getUserId() == null) {
+                continue;
+            }
+            String uid = signup.getUserId().trim();
+            if (uid.isEmpty()) {
+                continue;
+            }
+            if (absentUserIds != null && absentUserIds.contains(uid)) {
+                continue;
+            }
+            counted.add(uid);
+        }
+        return counted.size();
     }
 }

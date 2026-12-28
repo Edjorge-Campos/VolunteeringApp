@@ -12,7 +12,9 @@ import com.edjorge.volunteeringapp.R;
 import com.edjorge.volunteeringapp.domain.ShiftReminderCalculator;
 import com.edjorge.volunteeringapp.model.enums.Weekday;
 import com.edjorge.volunteeringapp.ui.schedule.SchedulePage;
+import com.edjorge.volunteeringapp.util.DateFormatUtils;
 
+import java.util.Calendar;
 import java.util.List;
 
 public class ShiftReminderReceiver extends BroadcastReceiver {
@@ -53,6 +55,11 @@ public class ShiftReminderReceiver extends BroadcastReceiver {
                 entry,
                 ShiftReminderPreferences.getLeadMinutes(context)
         );
+
+        String todayIso = DateFormatUtils.formatIsoDate(Calendar.getInstance());
+        if (ShiftReminderPreferences.isShiftDateSkipped(context, todayIso, shiftId)) {
+            return;
+        }
 
         ShiftReminderScheduler.ensureNotificationChannel(context);
         NotificationManagerCompat notificationManager = NotificationManagerCompat.from(context);

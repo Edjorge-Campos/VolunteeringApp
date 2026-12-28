@@ -1,11 +1,15 @@
 package com.edjorge.volunteeringapp.domain;
 
+import com.edjorge.volunteeringapp.model.ShiftSignup;
 import com.edjorge.volunteeringapp.model.enums.Weekday;
 import com.edjorge.volunteeringapp.notifications.ScheduledReminderEntry;
 
 import org.junit.Test;
 
+import java.util.Arrays;
 import java.util.Calendar;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.TimeZone;
 
 import static org.junit.Assert.assertArrayEquals;
@@ -117,5 +121,37 @@ public class ShiftReminderCalculatorTest {
         assertNull(ScheduledReminderEntry.parse("8|08:00|shift-1"));
         assertNull(ScheduledReminderEntry.parse("1|99:00|shift-1"));
         assertNull(ScheduledReminderEntry.parse("1|08:00|   "));
+    }
+
+    @Test
+    public void computeNextDailyTimeSchedulesTodayOrTomorrow() {
+        long before = utcMillis(2026, Calendar.DECEMBER, 28, 15, 30);
+        assertEquals(
+                utcMillis(2026, Calendar.DECEMBER, 28, 16, 0),
+                ShiftReminderCalculator.computeNextDailyTimeMillis(16, 0, before, UTC)
+        );
+
+        long after = utcMillis(2026, Calendar.DECEMBER, 28, 16, 5);
+        assertEquals(
+                utcMillis(2026, Calendar.DECEMBER, 29, 16, 0),
+                ShiftReminderCalculator.computeNextDailyTimeMillis(16, 0, after, UTC)
+        );
+    }
+
+    @Test
+    public void countEffectiveSignupsSubtractsAbsencesAndDeduplicates() {
+        ShiftSignup s1 = new ShiftSignup("u1", "s1", "Ana", null);
+        ShiftSignup s2 = new ShiftSignup("u2", "s1", "Bruno", null);
+        ShiftSignup s2Dup = new ShiftSignup("u2", "s1", "Bruno", null);
+        ShiftSignup s3 = new ShiftSignup("u3", "s1", "Carla", null);
+
+        assertEquals(
+                2,
+                ShiftReminderCalculator.countEffectiveSignups(
+                        Arrays.asList(s1, s2, s2Dup, s3),
+                        new HashSet<>(Collections.singletonList("u2"))
+                )
+        );
+        assertEquals(0, ShiftReminderCalculator.countEffectiveSignups(null, null));
     }
 }

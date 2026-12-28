@@ -17,6 +17,7 @@ public class ShiftReminderBootReceiver extends BroadcastReceiver {
                 || Intent.ACTION_TIMEZONE_CHANGED.equals(action)
                 || Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)) {
             ShiftReminderScheduler.rescheduleAll(context);
+            AdminLowAttendanceScheduler.rescheduleIfAdmin(context);
         }
     }
 }

@@ -1,7 +1,8 @@
 package com.edjorge.volunteeringapp.model.enums;
 
 public enum ShiftEnrollmentState {
-    SUBSCRIBED("✓ Todas as semanas", "Cancelar inscrição", false, true),
+    SUBSCRIBED("✓ Todas as semanas", "Cancelar todas as semanas", false, true),
+    SKIPPED_DATE("Ausente neste dia", "Voltar a participar neste dia", true, true),
     AVAILABLE("Disponível", "Inscrever-me todas as semanas", true, false),
     REQUIRES_AUTH("Disponível", "Inicia sessão para te inscreveres", false, false),
     CLOSED("Encerrado", "Turno encerrado", false, false);

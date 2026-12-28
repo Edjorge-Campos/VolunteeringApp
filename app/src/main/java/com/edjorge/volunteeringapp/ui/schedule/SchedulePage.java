@@ -104,6 +104,17 @@ public class SchedulePage extends BaseActivity implements ShiftAdapter.ShiftActi
             }
             viewModel.consumeToastEvent();
         });
+        viewModel.getSkipReminderSyncEvent().observe(this, event -> {
+            if (event == null) {
+                return;
+            }
+            if (event.isSkipped()) {
+                ShiftReminderPreferences.markShiftDateSkipped(this, event.getIsoDate(), event.getShiftId());
+            } else {
+                ShiftReminderPreferences.unmarkShiftDateSkipped(this, event.getIsoDate(), event.getShiftId());
+            }
+            viewModel.consumeSkipReminderSyncEvent();
+        });
 
         viewModel.initialize(getCurrentAuthenticatedUser());
     }
@@ -189,6 +200,28 @@ public class SchedulePage extends BaseActivity implements ShiftAdapter.ShiftActi
             notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
         }
         viewModel.signUp(shift, currentUser);
+    }
+
+    @Override
+    public void onSkipDateRequested(Shift shift) {
+        AuthenticatedUser currentUser = getCurrentAuthenticatedUser();
+        if (currentUser == null) {
+            showShortToast("Precisa de iniciar sessão para marcar ausência.");
+            navigateToLoginClearingTask();
+            return;
+        }
+        viewModel.skipShiftForSelectedDate(shift, currentUser);
+    }
+
+    @Override
+    public void onUndoSkipDateRequested(Shift shift) {
+        AuthenticatedUser currentUser = getCurrentAuthenticatedUser();
+        if (currentUser == null) {
+            showShortToast("Precisa de iniciar sessão para repor a participação.");
+            navigateToLoginClearingTask();
+            return;
+        }
+        viewModel.undoSkipShiftForSelectedDate(shift, currentUser);
     }
 
     @Override

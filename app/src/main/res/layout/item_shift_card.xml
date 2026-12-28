@@ -93,6 +93,18 @@
             android:text="Inscrever-me todas as semanas" />
 
         <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnShiftSkipDate"
+            style="@style/Widget.App.Button.Secondary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:minHeight="46dp"
+            android:text="Faltar só neste dia"
+            android:visibility="gone" />
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnShiftCancel"
             style="@style/Widget.App.Button.DestructiveOutlined"
             android:layout_width="match_parent"
@@ -100,7 +112,7 @@
             android:insetTop="0dp"
             android:insetBottom="0dp"
             android:minHeight="46dp"
-            android:text="Cancelar inscrição"
+            android:text="Cancelar todas as semanas"
             android:visibility="gone" />
 
     </LinearLayout>
