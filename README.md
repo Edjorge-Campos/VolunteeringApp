@@ -45,7 +45,7 @@ The Android app keeps screens, app logic, and Firebase access in separate packag
 
 ```mermaid
 flowchart LR
-    UI["Android UI\n(Activities & Binders)"] --> Domain["Domain\n(UseCases & Validators)"]
+    UI["Android UI\n(Activities, ViewModels, RecyclerViews)"] --> Domain["Domain\n(UseCases & Validators)"]
     Domain --> Repo["Repositories\n(Interfaces)"]
     Repo --> FB["Firebase\n(Auth & Firestore)"]
     FB --> Cloud[("Firebase Auth & Firestore\n(firestore.rules)")]

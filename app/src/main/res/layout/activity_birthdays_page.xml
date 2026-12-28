@@ -311,11 +311,11 @@
             android:textColor="@color/text_secondary"
             android:textSize="14sp" />
 
-        <LinearLayout
-            android:id="@+id/birthdayListContainer"
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/birthdayRecyclerView"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical" />
+            android:nestedScrollingEnabled="false" />
 
     </LinearLayout>
 

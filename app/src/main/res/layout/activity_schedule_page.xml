@@ -62,7 +62,7 @@
                 android:orientation="vertical"
                 android:padding="16dp">
 
-                <com.example.primeiraapp.ui.common.MonthCalendarView
+                <com.edjorge.volunteeringapp.ui.common.MonthCalendarView
                     android:id="@+id/scheduleCalendar"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content" />
@@ -141,11 +141,11 @@
                 android:visibility="gone" />
         </LinearLayout>
 
-        <LinearLayout
-            android:id="@+id/shiftListContainer"
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/shiftRecyclerView"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical" />
+            android:nestedScrollingEnabled="false" />
 
         <TextView
             android:id="@+id/emptyState"

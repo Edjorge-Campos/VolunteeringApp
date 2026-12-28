@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "PrimeiraApp"
+rootProject.name = "VolunteeringApp"
 include(":app")

@@ -4,13 +4,13 @@ plugins {
 }
 
 android {
-    namespace = "com.example.primeiraapp"
+    namespace = "com.edjorge.volunteeringapp"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.example.primeiraapp"
+        applicationId = "com.edjorge.volunteeringapp"
         minSdk = 24
         targetSdk = 37
         versionCode = 1
@@ -36,7 +36,10 @@ dependencies {
     implementation(libs.activity.ktx)
     implementation(libs.appcompat)
     implementation(libs.constraintlayout)
+    implementation(libs.lifecycle.livedata)
+    implementation(libs.lifecycle.viewmodel)
     implementation(libs.material)
+    implementation(libs.recyclerview)
     testImplementation(libs.junit)
     androidTestImplementation(libs.espresso.core)
     androidTestImplementation(libs.ext.junit)

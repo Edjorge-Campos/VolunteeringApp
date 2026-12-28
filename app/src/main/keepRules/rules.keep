@@ -1,10 +1,8 @@
-# Regras R8 / ProGuard para builds de produção (OWASP MASVS-RESILIENCE).
+# R8 / ProGuard rules for Firestore serialization in release builds.
 
-# Preservar anotações e metadados necessários à serialização por reflexão do Cloud Firestore
 -keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
 
-# Preservar construtores vazios, getters/setters e campos mapeados dos modelos Firestore
--keep class com.example.primeiraapp.model.Shift {
+-keep class com.edjorge.volunteeringapp.model.Shift {
     public <init>();
     @com.google.firebase.firestore.PropertyName <fields>;
     @com.google.firebase.firestore.PropertyName <methods>;
@@ -12,7 +10,7 @@
     public void set*(***);
 }
 
--keep class com.example.primeiraapp.model.ShiftSignup {
+-keep class com.edjorge.volunteeringapp.model.ShiftSignup {
     public <init>();
     @com.google.firebase.firestore.PropertyName <fields>;
     @com.google.firebase.firestore.PropertyName <methods>;
@@ -20,14 +18,13 @@
     public void set*(***);
 }
 
--keep class com.example.primeiraapp.model.Birthday {
+-keep class com.edjorge.volunteeringapp.model.Birthday {
     public <init>();
     public *** get*();
     public boolean is*();
     public void set*(***);
 }
 
-# Eliminar chamadas residuais de logging Android em builds release otimizadas
 -assumenosideeffects class android.util.Log {
     public static int v(...);
     public static int d(...);
