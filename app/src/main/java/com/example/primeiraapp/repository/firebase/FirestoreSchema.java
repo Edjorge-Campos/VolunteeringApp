@@ -67,4 +67,52 @@ public final class FirestoreSchema {
         private Birthdays() {
         }
     }
+
+    public static final class WhatsAppConfig {
+        public static final String COLLECTION = "whatsapp_config";
+        public static final String DOC_STATUS = "status";
+        public static final String DOC_SETTINGS = "settings";
+        public static final String DOC_COMMAND = "command";
+
+        public static final String FIELD_BOT_ONLINE = "botOnline";
+        public static final String FIELD_SESSION_STATE = "sessionState";
+        public static final String FIELD_CONNECTED_PHONE = "connectedPhone";
+        public static final String FIELD_QR_BASE64 = "qrBase64";
+        public static final String FIELD_PAIRING_CODE = "pairingCode";
+        public static final String FIELD_PAIRING_PHONE = "pairingPhone";
+        public static final String FIELD_PAIRING_ERROR = "pairingError";
+        public static final String FIELD_SELECTED_GROUP_ID = "selectedGroupId";
+        public static final String FIELD_SELECTED_GROUP_NAME = "selectedGroupName";
+        public static final String FIELD_GROUPS = "groups";
+        public static final String FIELD_GROUP_MEMBERS = "groupMembers";
+        public static final String FIELD_LAST_COMMAND_ID = "lastCommandId";
+        public static final String FIELD_LAST_COMMAND_STATUS = "lastCommandStatus";
+        public static final String FIELD_LAST_COMMAND_MESSAGE = "lastCommandMessage";
+        public static final String FIELD_LAST_HEARTBEAT = "lastHeartbeat";
+
+        public static final String FIELD_GROUP_ID = "groupId";
+        public static final String FIELD_GROUP_NAME = "groupName";
+        public static final String FIELD_UPDATED_BY = "updatedBy";
+        public static final String FIELD_UPDATED_AT = "updatedAt";
+
+        public static final String FIELD_REQUEST_ID = "requestId";
+        public static final String FIELD_ACTION = "action";
+        public static final String FIELD_PHONE_NUMBER = "phoneNumber";
+        public static final String FIELD_REQUESTED_BY = "requestedBy";
+        public static final String FIELD_REQUESTED_AT = "requestedAt";
+
+        private WhatsAppConfig() {
+        }
+    }
+
+    public static final class WhatsAppLogs {
+        public static final String COLLECTION = "whatsapp_logs";
+        public static final String FIELD_DATE = "data";
+        public static final String FIELD_STATUS = "estado";
+        public static final String FIELD_TOTAL_MENTIONS = "totalMencoes";
+        public static final String FIELD_DETAIL = "detalhe";
+
+        private WhatsAppLogs() {
+        }
+    }
 }

@@ -82,7 +82,7 @@ service cloud.firestore {
         && data.telefone.size() <= 60
         && data.whatsappId is string
         && data.whatsappId.size() <= 160
-        && data.whatsappId.matches("^[0-9]{9,15}@(c\\.us|lid)$")
+        && data.whatsappId.matches("^[0-9]{9,20}@(c\\.us|lid)$")
         && data.dia is int
         && data.mes is int
         && validCalendarDayMonth(data.dia, data.mes)
@@ -102,6 +102,33 @@ service cloud.firestore {
           || (data.availability is string && data.availability.size() <= 1500))
         && (!keysToCheck.hasAny(["email"])
           || (data.email is string && data.email.size() <= 254));
+    }
+
+    function validWhatsAppSettings(data) {
+      return data.keys().hasAll(["groupId", "groupName", "updatedBy", "updatedAt"])
+        && data.keys().hasOnly(["groupId", "groupName", "updatedBy", "updatedAt"])
+        && data.groupId is string
+        && (data.groupId == "" || data.groupId.matches("^[0-9-]{5,60}@g\\.us$"))
+        && data.groupName is string
+        && data.groupName.size() <= 150
+        && data.updatedBy is string
+        && data.updatedBy == request.auth.uid
+        && data.updatedAt == request.time;
+    }
+
+    function validWhatsAppCommand(data) {
+      return data.keys().hasAll(["requestId", "action", "phoneNumber", "requestedBy", "requestedAt"])
+        && data.keys().hasOnly(["requestId", "action", "phoneNumber", "requestedBy", "requestedAt"])
+        && data.requestId is string
+        && data.requestId.size() >= 1
+        && data.requestId.size() <= 64
+        && data.action is string
+        && data.action in ["START_QR", "REQUEST_PAIRING_CODE", "REFRESH_GROUPS", "SEND_TEST_MESSAGE", "LOGOUT_WHATSAPP"]
+        && data.phoneNumber is string
+        && (data.action == "REQUEST_PAIRING_CODE" ? data.phoneNumber.matches("^[0-9]{9,15}$") : data.phoneNumber == "")
+        && data.requestedBy is string
+        && data.requestedBy == request.auth.uid
+        && data.requestedAt == request.time;
     }
 
     // =========================================================================
@@ -137,6 +164,11 @@ service cloud.firestore {
       }
     }
 
+    // Permite consultar as inscrições próprias com uma única collection-group query.
+    match /{path=**}/signups/{signupId} {
+      allow read: if isAdmin() && resource.data.userId == request.auth.uid;
+    }
+
     // Perfis de conta: apenas administradores podem aceder/editar o seu próprio perfil,
     // sendo impossível criar ou modificar campos de privilégio ('role', 'admin', 'isAdmin').
     match /Users/{uid} {
@@ -168,6 +200,71 @@ service cloud.firestore {
     match /whatsapp_logs/{logId} {
       allow read: if isAdmin();
       allow write: if false;
+    }
+
+    // Ponte de configuração do WhatsApp entre a app Android e o whatsapp-bot (exclusiva a administradores).
+    match /whatsapp_config/status {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    match /whatsapp_config/settings {
+      allow read: if isAdmin();
+      allow create, update: if isAdmin() && validWhatsAppSettings(request.resource.data);
+      allow delete: if false;
+    }
+
+    match /whatsapp_config/command {
+      allow read: if isAdmin();
+      allow create, update: if isAdmin() && validWhatsAppCommand(request.resource.data);
+      allow delete: if false;
+    }
+
+    // Dados do laboratório Android: nunca fazem parte das coleções lidas pelo whatsapp-bot.
+    match /test_data/{recordId} {
+      function validTestRecord(data) {
+        return data.keys().hasAll([
+            "source", "ownerUid", "runId", "type", "index", "userId", "displayName",
+            "email", "phoneNumber", "availability", "birthdayDay", "birthdayMonth",
+            "birthdayActive", "shiftId", "createdAt"
+          ])
+          && data.keys().hasOnly([
+            "source", "ownerUid", "runId", "type", "index", "userId", "displayName",
+            "email", "phoneNumber", "availability", "birthdayDay", "birthdayMonth",
+            "birthdayActive", "shiftId", "createdAt"
+          ])
+          && data.source == "android-test-lab-v1"
+          && data.ownerUid == request.auth.uid
+          && data.runId is string
+          && data.runId.size() == 32
+          && data.type is string
+          && data.type in ["user", "signup", "birthday"]
+          && data.index is int
+          && data.index >= 0
+          && data.index < 150
+          && data.userId is string
+          && data.userId.size() <= 128
+          && data.displayName is string
+          && data.displayName.size() <= 120
+          && data.email is string
+          && data.email.size() <= 254
+          && data.phoneNumber is string
+          && data.phoneNumber.size() <= 30
+          && data.availability is string
+          && data.availability.size() <= 1500
+          && data.birthdayDay is int
+          && data.birthdayMonth is int
+          && validCalendarDayMonth(data.birthdayDay, data.birthdayMonth)
+          && data.birthdayActive == false
+          && data.shiftId is string
+          && data.shiftId.size() <= 128
+          && data.createdAt == request.time;
+      }
+
+      allow read: if isAdmin() && resource.data.ownerUid == request.auth.uid;
+      allow create: if isAdmin() && validTestRecord(request.resource.data);
+      allow update: if false;
+      allow delete: if isAdmin() && resource.data.ownerUid == request.auth.uid;
     }
   }
 }

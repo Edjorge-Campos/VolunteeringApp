@@ -9,6 +9,7 @@ import com.example.primeiraapp.model.AuthException;
 import com.example.primeiraapp.model.LoginCredentials;
 import com.example.primeiraapp.model.RegisterCredentials;
 import com.example.primeiraapp.model.WeeklyAvailability;
+import com.example.primeiraapp.repository.firebase.FirebaseAuthRepository;
 import com.example.primeiraapp.repository.firebase.FirestoreErrorMapper;
 
 import org.junit.Test;
@@ -84,5 +85,15 @@ public class SecurityHardeningTest {
 
         assertFalse(login.toString().contains("SuperSecreta123"));
         assertFalse(reg.toString().contains("SuperSecreta123"));
+    }
+
+    @Test
+    public void authRepositoryDistingueFalhaDeRedeTransitoriaDeNegacaoDePermissao() {
+        assertTrue(FirebaseAuthRepository.isTransientFirestoreCodeName("UNAVAILABLE"));
+        assertTrue(FirebaseAuthRepository.isTransientFirestoreCodeName("DEADLINE_EXCEEDED"));
+        assertFalse(FirebaseAuthRepository.isTransientFirestoreCodeName("PERMISSION_DENIED"));
+        assertFalse(FirebaseAuthRepository.isTransientFirestoreCodeName("UNAUTHENTICATED"));
+        assertFalse(FirebaseAuthRepository.isTransientConnectivityError(new AuthException("Negado")));
+        assertFalse(FirebaseAuthRepository.isTransientConnectivityError(null));
     }
 }

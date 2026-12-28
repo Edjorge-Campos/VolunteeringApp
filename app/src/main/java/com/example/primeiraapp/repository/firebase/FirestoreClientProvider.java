@@ -4,6 +4,7 @@ import com.example.primeiraapp.util.AppLogger;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.FirebaseFirestoreSettings;
 import com.google.firebase.firestore.MemoryCacheSettings;
+import com.google.firebase.firestore.MemoryLruGcSettings;
 
 /**
  * Gestor seguro da instância {@link FirebaseFirestore}.
@@ -22,8 +23,11 @@ public final class FirestoreClientProvider {
         FirebaseFirestore instance = FirebaseFirestore.getInstance();
         if (!configured) {
             try {
+                MemoryCacheSettings memoryCache = MemoryCacheSettings.newBuilder()
+                        .setGcSettings(MemoryLruGcSettings.newBuilder().build())
+                        .build();
                 FirebaseFirestoreSettings settings = new FirebaseFirestoreSettings.Builder()
-                        .setLocalCacheSettings(MemoryCacheSettings.newBuilder().build())
+                        .setLocalCacheSettings(memoryCache)
                         .build();
                 instance.setFirestoreSettings(settings);
             } catch (IllegalStateException alreadyStarted) {

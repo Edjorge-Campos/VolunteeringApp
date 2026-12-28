@@ -10,14 +10,12 @@ import com.example.primeiraapp.repository.ResultCallback;
 import com.example.primeiraapp.repository.ShiftRepository;
 import com.example.primeiraapp.util.AppLogger;
 import com.google.android.gms.tasks.Task;
-import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.FirebaseFirestoreException;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -87,34 +85,34 @@ public class FirebaseShiftRepository extends BaseFirestoreRepository implements 
         }
 
         String normalizedUid = userId.trim();
-        List<String> candidateShiftIds = new ArrayList<>();
-        List<Task<DocumentSnapshot>> lookupTasks = new ArrayList<>();
-
+        Set<String> candidateShiftIds = new HashSet<>();
         for (Shift shift : shifts) {
             if (shift != null && !isBlank(shift.getId())) {
-                String shiftId = shift.getId().trim();
-                candidateShiftIds.add(shiftId);
-                lookupTasks.add(getSignupDocument(shiftId, normalizedUid).get());
+                candidateShiftIds.add(shift.getId().trim());
             }
         }
 
-        if (lookupTasks.isEmpty()) {
+        if (candidateShiftIds.isEmpty()) {
             callback.onSuccess(Collections.emptySet());
             return;
         }
 
-        Tasks.whenAllComplete(lookupTasks)
-                .addOnCompleteListener(allTasks -> {
+        getFirestore().collectionGroup(FirestoreSchema.Signups.SUBCOLLECTION)
+                .whereEqualTo(FirestoreSchema.Signups.FIELD_USER_ID, normalizedUid)
+                .get()
+                .addOnSuccessListener(snapshot -> {
                     Set<String> subscribedIds = new HashSet<>();
-                    for (int i = 0; i < lookupTasks.size(); i++) {
-                        Task<DocumentSnapshot> task = lookupTasks.get(i);
-                        if (task.isSuccessful() && task.getResult() != null && task.getResult().exists()) {
-                            subscribedIds.add(candidateShiftIds.get(i));
-                        } else if (!task.isSuccessful()) {
-                            AppLogger.w(TAG, "Falha ao verificar inscrição em turno", task.getException());
+                    for (DocumentSnapshot document : snapshot.getDocuments()) {
+                        String shiftId = document.getString(FirestoreSchema.Signups.FIELD_SHIFT_ID);
+                        if (shiftId != null && candidateShiftIds.contains(shiftId)) {
+                            subscribedIds.add(shiftId);
                         }
                     }
                     callback.onSuccess(Collections.unmodifiableSet(subscribedIds));
+                })
+                .addOnFailureListener(error -> {
+                    AppLogger.e(TAG, "Erro ao consultar inscrições do utilizador", error);
+                    callback.onError(error);
                 });
     }
 
@@ -131,6 +129,11 @@ public class FirebaseShiftRepository extends BaseFirestoreRepository implements 
         Map<String, Object> payload = buildSignupPayload(signup);
 
         Task<Void> transactionTask = getFirestore().runTransaction(transaction -> {
+            DocumentSnapshot existingSignup = transaction.get(signupRef);
+            if (existingSignup.exists()) {
+                return null;
+            }
+
             DocumentSnapshot shiftSnapshot = transaction.get(shiftRef);
             if (!shiftSnapshot.exists()) {
                 throw new FirebaseFirestoreException(
@@ -145,14 +148,6 @@ public class FirebaseShiftRepository extends BaseFirestoreRepository implements 
                 throw new FirebaseFirestoreException(
                         "Este turno já se encontra encerrado.",
                         FirebaseFirestoreException.Code.FAILED_PRECONDITION
-                );
-            }
-
-            DocumentSnapshot existingSignup = transaction.get(signupRef);
-            if (existingSignup.exists()) {
-                throw new FirebaseFirestoreException(
-                        "Já está inscrito neste turno.",
-                        FirebaseFirestoreException.Code.ALREADY_EXISTS
                 );
             }
 
@@ -176,6 +171,11 @@ public class FirebaseShiftRepository extends BaseFirestoreRepository implements 
         DocumentReference signupRef = getSignupDocument(cleanShiftId, cleanUserId);
 
         Task<Void> transactionTask = getFirestore().runTransaction(transaction -> {
+            DocumentSnapshot existingSignup = transaction.get(signupRef);
+            if (!existingSignup.exists()) {
+                return null;
+            }
+
             DocumentSnapshot shiftSnapshot = transaction.get(shiftRef);
             if (!shiftSnapshot.exists()) {
                 throw new FirebaseFirestoreException(
@@ -190,14 +190,6 @@ public class FirebaseShiftRepository extends BaseFirestoreRepository implements 
                 throw new FirebaseFirestoreException(
                         "Não é possível cancelar inscrições num turno encerrado.",
                         FirebaseFirestoreException.Code.FAILED_PRECONDITION
-                );
-            }
-
-            DocumentSnapshot existingSignup = transaction.get(signupRef);
-            if (!existingSignup.exists()) {
-                throw new FirebaseFirestoreException(
-                        "Não existe inscrição ativa para cancelar.",
-                        FirebaseFirestoreException.Code.NOT_FOUND
                 );
             }
 
