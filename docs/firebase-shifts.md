@@ -6,16 +6,20 @@
 
 Any signed-in Firebase Auth user can view shifts and sign up or cancel their own recurring spot. Public sign-up is turned off in Firebase (**Authentication > Settings > User actions**), so volunteer accounts are created in **Authentication > Users**.
 
-Admins can manage shifts, see everyone signed up on a shift, manage birthdays/WhatsApp, and use the debug Test Lab. To mark an account as admin, either:
+Admins can manage shifts, see everyone signed up on a shift, and manage birthdays/WhatsApp.
+Testers have all admin capabilities plus the in-app **Painel de Tester** (instant notification tests,
+diagnostics, role preview on the Home screen, and `test_data` management). To mark an account as
+admin or tester:
 
-1. Create a document in `admins/{uid}` in Firestore:
+1. Create a document in `admins/{uid}` (or `testers/{uid}` for a developer tester account) in Firestore:
    ```json
    {
-     "email": "admin@example.org",
+     "email": "user@example.org",
      "ativo": true
    }
    ```
-2. Or set the `{ "admin": true }` custom claim with the Firebase Admin SDK.
+2. Or set the `{ "admin": true }` / `{ "tester": true }` custom claim with the Firebase Admin SDK.
+   (You can also set `"role": "admin"` or `"role": "tester"` directly on `Users/{uid}` from the Firebase Console.)
 
 After editing rules, deploy them with:
 ```bash

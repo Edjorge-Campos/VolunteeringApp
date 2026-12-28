@@ -53,6 +53,19 @@ public class DomainModelsAndEnumsTest {
         assertEquals(UserRole.VOLUNTEER, UserRole.fromClaims(null));
         assertEquals(UserRole.VOLUNTEER, UserRole.fromClaims(Collections.singletonMap("admin", false)));
         assertEquals(UserRole.ADMIN, UserRole.fromClaims(Collections.singletonMap("admin", true)));
+        assertEquals(UserRole.TESTER, UserRole.fromClaims(Collections.singletonMap("tester", true)));
+
+        java.util.Map<String, Object> both = new java.util.HashMap<>();
+        both.put("admin", true);
+        both.put("tester", true);
+        assertEquals(UserRole.TESTER, UserRole.fromClaims(both));
+
+        assertFalse(UserRole.VOLUNTEER.isAdmin());
+        assertFalse(UserRole.VOLUNTEER.isTester());
+        assertTrue(UserRole.ADMIN.isAdmin());
+        assertFalse(UserRole.ADMIN.isTester());
+        assertTrue(UserRole.TESTER.isAdmin());
+        assertTrue(UserRole.TESTER.isTester());
     }
 
     @Test

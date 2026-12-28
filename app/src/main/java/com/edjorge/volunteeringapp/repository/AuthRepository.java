@@ -14,6 +14,8 @@ public interface AuthRepository {
 
     void verifyAdminSession(ResultCallback<AuthenticatedUser> callback);
 
+    void verifyTesterSession(ResultCallback<AuthenticatedUser> callback);
+
     void resolveCurrentUserRole(ResultCallback<UserRole> callback);
 
     void createUser(String email, String password, ResultCallback<AuthenticatedUser> callback);

@@ -14,6 +14,15 @@ public final class FirestoreSchema {
         }
     }
 
+    public static final class Testers {
+        public static final String COLLECTION = "testers";
+        public static final String FIELD_ACTIVE = "ativo";
+        public static final String FIELD_EMAIL = "email";
+
+        private Testers() {
+        }
+    }
+
     public static final class Users {
         public static final String COLLECTION = "Users";
         public static final String FIELD_DISPLAY_NAME = "displayName";
@@ -24,6 +33,9 @@ public final class FirestoreSchema {
         public static final String FIELD_ADMIN = "admin";
         public static final String FIELD_IS_ADMIN = "isAdmin";
         public static final String ROLE_ADMIN_VALUE = "admin";
+        public static final String FIELD_TESTER = "tester";
+        public static final String FIELD_IS_TESTER = "isTester";
+        public static final String ROLE_TESTER_VALUE = "tester";
 
         private Users() {
         }

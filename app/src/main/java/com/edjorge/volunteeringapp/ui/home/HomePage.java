@@ -1,7 +1,6 @@
 package com.edjorge.volunteeringapp.ui.home;
 
 import android.content.Intent;
-import android.content.pm.ApplicationInfo;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
@@ -26,6 +25,7 @@ import com.edjorge.volunteeringapp.ui.base.BaseActivity;
 import com.edjorge.volunteeringapp.ui.birthday.BirthdaysPage;
 import com.edjorge.volunteeringapp.ui.roster.ShiftRosterActivity;
 import com.edjorge.volunteeringapp.ui.schedule.SchedulePage;
+import com.edjorge.volunteeringapp.ui.testlab.TestLabActivity;
 import com.edjorge.volunteeringapp.util.AppLogger;
 import com.edjorge.volunteeringapp.util.DateFormatUtils;
 
@@ -41,15 +41,23 @@ public class HomePage extends BaseActivity {
     private Button accountButton;
     private Button availabilityButton;
     private Button birthdaysButton;
-    private View availabilityCard;
-    private View birthdaysCard;
-    private View testLabCard;
+    private Button openTestLabButton;
+    private View homeAdminSection;
+    private View homeTesterSection;
+    private View homePreviewBanner;
+    private TextView txtHomePreviewBanner;
+    private TextView homeRoleBadge;
+    private TextView homeSubtitleText;
 
     private TextView greetingText;
     private TextView dateText;
     private TextView avatarInitial;
     private TextView summaryHeadline;
     private TextView summaryDetail;
+
+    private UserRole actualRole = UserRole.VOLUNTEER;
+    @Nullable
+    private UserRole previewRole = null;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -60,14 +68,14 @@ public class HomePage extends BaseActivity {
         accountButton = findViewById(R.id.AccButton);
         availabilityButton = findViewById(R.id.dispButton);
         birthdaysButton = findViewById(R.id.BdayButton);
+        openTestLabButton = findViewById(R.id.btnOpenTestLab);
 
-        testLabCard = findViewById(R.id.cardTestLab);
-        if (testLabCard != null) {
-            testLabCard.setVisibility(View.GONE);
-            testLabCard.setOnClickListener(view -> openDebugTestLab());
-        }
-        availabilityCard = findViewById(R.id.cardAvailability);
-        birthdaysCard = findViewById(R.id.cardBirthdays);
+        homeAdminSection = findViewById(R.id.homeAdminSection);
+        homeTesterSection = findViewById(R.id.homeTesterSection);
+        homePreviewBanner = findViewById(R.id.homePreviewBanner);
+        txtHomePreviewBanner = findViewById(R.id.txtHomePreviewBanner);
+        homeRoleBadge = findViewById(R.id.homeRoleBadge);
+        homeSubtitleText = findViewById(R.id.homeSubtitleText);
 
         greetingText = findViewById(R.id.homeGreetingText);
         dateText = findViewById(R.id.homeDateText);
@@ -79,13 +87,45 @@ public class HomePage extends BaseActivity {
                 startActivity(new Intent(this, SchedulePage.class)));
         accountButton.setOnClickListener(view ->
                 startActivity(new Intent(this, AccountPage.class)));
-        availabilityButton.setOnClickListener(view ->
-                startActivity(new Intent(this, ShiftRosterActivity.class)));
-        birthdaysButton.setOnClickListener(view ->
-                startActivity(new Intent(this, BirthdaysPage.class)));
+        availabilityButton.setOnClickListener(view -> {
+            if (!actualRole.isAdmin()) {
+                return;
+            }
+            startActivity(new Intent(this, ShiftRosterActivity.class));
+        });
+        birthdaysButton.setOnClickListener(view -> {
+            if (!actualRole.isAdmin()) {
+                return;
+            }
+            startActivity(new Intent(this, BirthdaysPage.class));
+        });
+        if (openTestLabButton != null) {
+            openTestLabButton.setOnClickListener(view -> openTesterHub());
+        }
+
+        View btnExitPreview = findViewById(R.id.btnExitPreview);
+        if (btnExitPreview != null) {
+            btnExitPreview.setOnClickListener(v -> setPreviewRole(UserRole.TESTER));
+        }
+        View btnPreviewVolunteer = findViewById(R.id.btnPreviewVolunteer);
+        if (btnPreviewVolunteer != null) {
+            btnPreviewVolunteer.setOnClickListener(v -> setPreviewRole(UserRole.VOLUNTEER));
+        }
+        View btnPreviewAdmin = findViewById(R.id.btnPreviewAdmin);
+        if (btnPreviewAdmin != null) {
+            btnPreviewAdmin.setOnClickListener(v -> setPreviewRole(UserRole.ADMIN));
+        }
+        View btnPreviewTester = findViewById(R.id.btnPreviewTester);
+        if (btnPreviewTester != null) {
+            btnPreviewTester.setOnClickListener(v -> setPreviewRole(UserRole.TESTER));
+        }
 
         bindCardDelegates();
         renderTodayDate();
+
+        AuthenticatedUser cached = getCurrentAuthenticatedUser();
+        actualRole = cached != null ? cached.getRole() : UserRole.VOLUNTEER;
+        applyRoleUi();
     }
 
     @Override
@@ -95,47 +135,91 @@ public class HomePage extends BaseActivity {
         resolveRoleForAdminFeatures();
     }
 
-    private void openDebugTestLab() {
-        boolean isDebuggable = (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
-        if (!isDebuggable) {
+    private void openTesterHub() {
+        if (!actualRole.isTester()) {
             return;
         }
-        Intent intent = new Intent();
-        intent.setClassName(this, "com.edjorge.volunteeringapp.ui.testlab.TestLabActivity");
-        startActivity(intent);
+        startActivity(new Intent(this, TestLabActivity.class));
+    }
+
+    private void setPreviewRole(UserRole role) {
+        if (!actualRole.isTester()) {
+            return;
+        }
+        previewRole = role == UserRole.TESTER ? null : role;
+        applyRoleUi();
+    }
+
+    private UserRole getEffectiveRole() {
+        if (actualRole.isTester() && previewRole != null) {
+            return previewRole;
+        }
+        return actualRole;
+    }
+
+    private void applyRoleUi() {
+        UserRole effective = getEffectiveRole();
+
+        if (homeAdminSection != null) {
+            homeAdminSection.setVisibility(effective.isAdmin() ? View.VISIBLE : View.GONE);
+        }
+        if (homeTesterSection != null) {
+            homeTesterSection.setVisibility(effective.isTester() ? View.VISIBLE : View.GONE);
+        }
+        if (homePreviewBanner != null && txtHomePreviewBanner != null) {
+            boolean showingPreview = actualRole.isTester() && previewRole != null && previewRole != UserRole.TESTER;
+            homePreviewBanner.setVisibility(showingPreview ? View.VISIBLE : View.GONE);
+            if (showingPreview) {
+                String label = getString(
+                        previewRole == UserRole.ADMIN ? R.string.home_role_admin : R.string.home_role_volunteer
+                );
+                txtHomePreviewBanner.setText(getString(R.string.home_preview_banner, label));
+            }
+        }
+        if (homeRoleBadge != null) {
+            if (effective.isTester()) {
+                homeRoleBadge.setText(R.string.home_role_tester);
+                homeRoleBadge.setBackgroundResource(R.drawable.bg_badge_subscribed);
+                homeRoleBadge.setTextColor(getColorCompat(R.color.status_subscribed_text));
+            } else if (effective.isAdmin()) {
+                homeRoleBadge.setText(R.string.home_role_admin);
+                homeRoleBadge.setBackgroundResource(R.drawable.bg_badge_warning);
+                homeRoleBadge.setTextColor(getColorCompat(R.color.status_warning_text));
+            } else {
+                homeRoleBadge.setText(R.string.home_role_volunteer);
+                homeRoleBadge.setBackgroundResource(R.drawable.bg_badge_neutral);
+                homeRoleBadge.setTextColor(getColorCompat(R.color.text_secondary));
+            }
+        }
+        if (homeSubtitleText != null) {
+            if (effective.isTester()) {
+                homeSubtitleText.setText(R.string.home_subtitle_tester);
+            } else if (effective.isAdmin()) {
+                homeSubtitleText.setText(R.string.home_subtitle_admin);
+            } else {
+                homeSubtitleText.setText(R.string.home_subtitle_volunteer);
+            }
+        }
     }
 
     private void resolveRoleForAdminFeatures() {
         authRepository.resolveCurrentUserRole(new ResultCallback<UserRole>() {
             @Override
             public void onSuccess(UserRole role) {
-                boolean isAdmin = role != null && role.isAdmin();
-                AdminLowAttendanceScheduler.syncAdminAlertSchedule(HomePage.this, isAdmin);
-                if (availabilityCard != null) {
-                    availabilityCard.setVisibility(isAdmin ? View.VISIBLE : View.GONE);
+                actualRole = role != null ? role : UserRole.VOLUNTEER;
+                if (!actualRole.isTester()) {
+                    previewRole = null;
                 }
-                if (birthdaysCard != null) {
-                    birthdaysCard.setVisibility(isAdmin ? View.VISIBLE : View.GONE);
-                }
-                if (testLabCard != null) {
-                    boolean isDebuggable =
-                            (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
-                    testLabCard.setVisibility(isAdmin && isDebuggable ? View.VISIBLE : View.GONE);
-                }
+                applyRoleUi();
+                AdminLowAttendanceScheduler.syncAdminAlertSchedule(HomePage.this, actualRole.isAdmin());
             }
 
             @Override
             public void onError(Exception error) {
                 AppLogger.w("HomePage", "Não foi possível determinar o nível de acesso", error);
-                if (availabilityCard != null) {
-                    availabilityCard.setVisibility(View.GONE);
-                }
-                if (birthdaysCard != null) {
-                    birthdaysCard.setVisibility(View.GONE);
-                }
-                if (testLabCard != null) {
-                    testLabCard.setVisibility(View.GONE);
-                }
+                actualRole = UserRole.VOLUNTEER;
+                previewRole = null;
+                applyRoleUi();
             }
         });
     }
@@ -145,11 +229,12 @@ public class HomePage extends BaseActivity {
         delegateClick(R.id.cardAvailability, availabilityButton);
         delegateClick(R.id.cardBirthdays, birthdaysButton);
         delegateClick(R.id.cardAccount, accountButton);
+        delegateClick(R.id.cardTestLab, openTestLabButton);
         delegateClick(R.id.homeSummaryCard, schedulesButton);
         delegateClick(R.id.homeProfileAvatar, accountButton);
     }
 
-    private void delegateClick(int viewId, Button targetButton) {
+    private void delegateClick(int viewId, @Nullable Button targetButton) {
         View view = findViewById(viewId);
         if (view != null && targetButton != null) {
             view.setOnClickListener(v -> targetButton.performClick());

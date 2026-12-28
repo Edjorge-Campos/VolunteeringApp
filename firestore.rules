@@ -34,8 +34,33 @@ service cloud.firestore {
         );
     }
 
+    // Tester tem acesso total de admin + painel de testes.
+    function hasTesterClaim() {
+      return signedIn() && request.auth.token.tester == true;
+    }
+
+    function hasTesterDocument() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/testers/$(request.auth.uid))
+        && get(/databases/$(database)/documents/testers/$(request.auth.uid)).data.get("ativo", true) == true;
+    }
+
+    function hasTesterRoleInUserProfile() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/Users/$(request.auth.uid))
+        && (
+          get(/databases/$(database)/documents/Users/$(request.auth.uid)).data.get("role", "") == "tester"
+          || get(/databases/$(database)/documents/Users/$(request.auth.uid)).data.get("tester", false) == true
+          || get(/databases/$(database)/documents/Users/$(request.auth.uid)).data.get("isTester", false) == true
+        );
+    }
+
+    function isTester() {
+      return hasTesterClaim() || hasTesterDocument() || hasTesterRoleInUserProfile();
+    }
+
     function isAdmin() {
-      return hasAdminClaim() || hasAdminDocument() || hasAdminRoleInUserProfile();
+      return isTester() || hasAdminClaim() || hasAdminDocument() || hasAdminRoleInUserProfile();
     }
 
     // Validações dos dados.
@@ -249,7 +274,13 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Dados gerados pelo Test Lab na app (ignorados pelo whatsapp-bot).
+    // Registo de testers gerido exclusivamente via Firebase Console / Admin SDK.
+    match /testers/{uid} {
+      allow read: if ownsUserDocument(uid);
+      allow write: if false;
+    }
+
+    // Dados sintéticos do Painel de Tester: exclusivos a contas tester e ignorados pelo whatsapp-bot.
     match /test_data/{recordId} {
       function validTestRecord(data) {
         return data.keys().hasAll([
@@ -290,10 +321,10 @@ service cloud.firestore {
           && data.createdAt == request.time;
       }
 
-      allow read: if isAdmin() && resource.data.ownerUid == request.auth.uid;
-      allow create: if isAdmin() && validTestRecord(request.resource.data);
+      allow read: if isTester() && resource.data.ownerUid == request.auth.uid;
+      allow create: if isTester() && validTestRecord(request.resource.data);
       allow update: if false;
-      allow delete: if isAdmin() && resource.data.ownerUid == request.auth.uid;
+      allow delete: if isTester() && resource.data.ownerUid == request.auth.uid;
     }
   }
 }

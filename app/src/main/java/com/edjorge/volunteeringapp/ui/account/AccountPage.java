@@ -22,6 +22,7 @@ import com.edjorge.volunteeringapp.model.AuthenticatedUser;
 import com.edjorge.volunteeringapp.model.Shift;
 import com.edjorge.volunteeringapp.model.UserProfile;
 import com.edjorge.volunteeringapp.model.WeeklyAvailability;
+import com.edjorge.volunteeringapp.model.enums.UserRole;
 import com.edjorge.volunteeringapp.notifications.AdminLowAttendanceScheduler;
 import com.edjorge.volunteeringapp.notifications.ShiftReminderPreferences;
 import com.edjorge.volunteeringapp.notifications.ShiftReminderScheduler;
@@ -48,6 +49,7 @@ public class AccountPage extends BaseActivity {
     private EditText phoneNumberInput;
     private TextView displayNameText;
     private TextView emailText;
+    private TextView roleLabelText;
     private TextView availabilityText;
     private Button savePhoneButton;
     private Button logoutButton;
@@ -67,6 +69,7 @@ public class AccountPage extends BaseActivity {
         phoneNumberInput = findViewById(R.id.phonenumber);
         displayNameText = findViewById(R.id.name);
         emailText = findViewById(R.id.accountEmail);
+        roleLabelText = findViewById(R.id.accountRoleLabel);
         availabilityText = findViewById(R.id.availability);
         logoutButton = findViewById(R.id.LogoutButton);
         savePhoneButton = findViewById(R.id.btnSave);
@@ -256,6 +259,20 @@ public class AccountPage extends BaseActivity {
             emailText.setText(user.getEmail());
             emailText.setVisibility(View.VISIBLE);
         }
+        renderRoleLabel(user.getRole());
+        authRepository.resolveCurrentUserRole(new ResultCallback<UserRole>() {
+            @Override
+            public void onSuccess(UserRole role) {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                renderRoleLabel(role != null ? role : UserRole.VOLUNTEER);
+            }
+
+            @Override
+            public void onError(Exception error) {
+            }
+        });
 
         userRepository.getProfile(user.getUid(), user.getEmail(), new ResultCallback<UserProfile>() {
             @Override
@@ -287,6 +304,22 @@ public class AccountPage extends BaseActivity {
                 ));
             }
         });
+    }
+
+    private void renderRoleLabel(UserRole role) {
+        if (roleLabelText == null) {
+            return;
+        }
+        if (role != null && role.isTester()) {
+            roleLabelText.setText("Conta · Tester");
+            roleLabelText.setTextColor(getColorCompat(R.color.status_subscribed_text));
+        } else if (role != null && role.isAdmin()) {
+            roleLabelText.setText("Conta · Administrador");
+            roleLabelText.setTextColor(getColorCompat(R.color.secondary));
+        } else {
+            roleLabelText.setText("Conta · Voluntário");
+            roleLabelText.setTextColor(getColorCompat(R.color.primary));
+        }
     }
 
     private void savePhoneNumber() {

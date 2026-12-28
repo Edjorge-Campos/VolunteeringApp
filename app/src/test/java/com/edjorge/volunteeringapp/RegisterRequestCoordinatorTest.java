@@ -110,6 +110,11 @@ public class RegisterRequestCoordinatorTest {
         }
 
         @Override
+        public void verifyTesterSession(ResultCallback<AuthenticatedUser> callback) {
+            callback.onError(new AuthException("Sem sessão ativa."));
+        }
+
+        @Override
         public void resolveCurrentUserRole(ResultCallback<UserRole> callback) {
             callback.onSuccess(UserRole.ADMIN);
         }

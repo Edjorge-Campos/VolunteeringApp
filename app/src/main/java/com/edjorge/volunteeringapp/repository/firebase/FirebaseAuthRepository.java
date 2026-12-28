@@ -21,11 +21,14 @@ public class FirebaseAuthRepository implements AuthRepository {
 
     public static final String ADMIN_ONLY_ACCESS_MESSAGE =
             "Esta área está reservada a administradores autorizados.";
+    public static final String TESTER_ONLY_ACCESS_MESSAGE =
+            "Esta área está reservada a contas de tester.";
     public static final String REGISTRATION_DISABLED_MESSAGE =
             "O registo público está desativado. Pede a um administrador para criar a tua conta na Firebase.";
     private static final String TRANSIENT_NETWORK_MESSAGE =
             "Sem ligação ao serviço. Verifica a tua ligação à internet e tenta novamente.";
 
+    private static volatile String verifiedTesterUid = null;
     private static volatile String verifiedAdminUid = null;
     private static volatile String verifiedSessionUid = null;
 
@@ -49,9 +52,15 @@ public class FirebaseAuthRepository implements AuthRepository {
         if (firebaseUser == null) {
             return null;
         }
-        UserRole role = firebaseUser.getUid().equals(verifiedAdminUid)
-                ? UserRole.ADMIN
-                : UserRole.VOLUNTEER;
+        String uid = firebaseUser.getUid();
+        UserRole role;
+        if (uid.equals(verifiedTesterUid)) {
+            role = UserRole.TESTER;
+        } else if (uid.equals(verifiedAdminUid)) {
+            role = UserRole.ADMIN;
+        } else {
+            role = UserRole.VOLUNTEER;
+        }
         return toAuthenticatedUser(firebaseUser, role);
     }
 
@@ -69,6 +78,25 @@ public class FirebaseAuthRepository implements AuthRepository {
                     callback.onSuccess(user);
                 } else {
                     callback.onError(new AuthException(ADMIN_ONLY_ACCESS_MESSAGE));
+                }
+            }
+
+            @Override
+            public void onError(Exception error) {
+                callback.onError(error);
+            }
+        });
+    }
+
+    @Override
+    public void verifyTesterSession(ResultCallback<AuthenticatedUser> callback) {
+        verifyAuthenticatedSession(new ResultCallback<AuthenticatedUser>() {
+            @Override
+            public void onSuccess(AuthenticatedUser user) {
+                if (user.getRole().isTester()) {
+                    callback.onSuccess(user);
+                } else {
+                    callback.onError(new AuthException(TESTER_ONLY_ACCESS_MESSAGE));
                 }
             }
 
@@ -143,6 +171,7 @@ public class FirebaseAuthRepository implements AuthRepository {
 
     @Override
     public void signOut() {
+        verifiedTesterUid = null;
         verifiedAdminUid = null;
         verifiedSessionUid = null;
         auth.signOut();
@@ -157,6 +186,7 @@ public class FirebaseAuthRepository implements AuthRepository {
     ) {
         FirebaseUser firebaseUser = auth.getCurrentUser();
         if (firebaseUser == null || firebaseUser.getUid().trim().isEmpty()) {
+            verifiedTesterUid = null;
             verifiedAdminUid = null;
             verifiedSessionUid = null;
             callback.onError(new AuthException("A sessão expirou. Inicia sessão novamente."));
@@ -165,11 +195,12 @@ public class FirebaseAuthRepository implements AuthRepository {
 
         firebaseUser.getIdToken(forceTokenRefresh)
                 .addOnSuccessListener(tokenResult -> {
-                    if (UserRole.fromClaims(tokenResult.getClaims()).isAdmin()) {
-                        completeVerifiedAdmin(firebaseUser, callback);
+                    UserRole claimRole = UserRole.fromClaims(tokenResult.getClaims());
+                    if (claimRole.isTester()) {
+                        completeVerifiedTester(firebaseUser, callback);
                         return;
                     }
-                    checkAdminRecordInFirestore(firebaseUser, forceTokenRefresh, callback);
+                    checkTesterRecordInFirestore(firebaseUser, claimRole.isAdmin(), forceTokenRefresh, callback);
                 })
                 .addOnFailureListener(error -> {
                     if (!forceTokenRefresh && isTransientConnectivityError(error)
@@ -177,41 +208,43 @@ public class FirebaseAuthRepository implements AuthRepository {
                         callback.onSuccess(getCurrentUser());
                         return;
                     }
-                    checkAdminRecordInFirestore(firebaseUser, forceTokenRefresh, callback);
+                    checkTesterRecordInFirestore(firebaseUser, false, forceTokenRefresh, callback);
                 });
     }
 
-    private void checkAdminRecordInFirestore(
+    private void checkTesterRecordInFirestore(
             FirebaseUser firebaseUser,
+            boolean hasAdminClaim,
             boolean isSignInAttempt,
             ResultCallback<AuthenticatedUser> callback
     ) {
         String uid = firebaseUser.getUid().trim();
         FirebaseFirestore db = getFirestore();
 
-        db.collection(FirestoreSchema.Admins.COLLECTION)
+        db.collection(FirestoreSchema.Testers.COLLECTION)
                 .document(uid)
                 .get()
-                .addOnSuccessListener(adminDoc -> {
-                    if (adminDoc.exists()
-                            && !Boolean.FALSE.equals(adminDoc.getBoolean(FirestoreSchema.Admins.FIELD_ACTIVE))) {
-                        completeVerifiedAdmin(firebaseUser, callback);
+                .addOnSuccessListener(testerDoc -> {
+                    if (testerDoc.exists()
+                            && !Boolean.FALSE.equals(testerDoc.getBoolean(FirestoreSchema.Testers.FIELD_ACTIVE))) {
+                        completeVerifiedTester(firebaseUser, callback);
                         return;
                     }
-                    checkAdminFlagInUserProfile(db, firebaseUser, isSignInAttempt, callback);
+                    checkRoleFlagsInUserProfile(db, firebaseUser, hasAdminClaim, isSignInAttempt, callback);
                 })
                 .addOnFailureListener(error -> {
                     if (isTransientConnectivityError(error)) {
                         handleTransientVerificationFailure(firebaseUser, isSignInAttempt, callback, error);
                         return;
                     }
-                    checkAdminFlagInUserProfile(db, firebaseUser, isSignInAttempt, callback);
+                    checkRoleFlagsInUserProfile(db, firebaseUser, hasAdminClaim, isSignInAttempt, callback);
                 });
     }
 
-    private void checkAdminFlagInUserProfile(
+    private void checkRoleFlagsInUserProfile(
             FirebaseFirestore db,
             FirebaseUser firebaseUser,
+            boolean hasAdminClaim,
             boolean isSignInAttempt,
             ResultCallback<AuthenticatedUser> callback
     ) {
@@ -220,13 +253,54 @@ public class FirebaseAuthRepository implements AuthRepository {
                 .document(uid)
                 .get()
                 .addOnSuccessListener(userDoc -> {
+                    boolean hasTesterRole = userDoc.exists() && (
+                            FirestoreSchema.Users.ROLE_TESTER_VALUE.equalsIgnoreCase(
+                                    userDoc.getString(FirestoreSchema.Users.FIELD_ROLE))
+                                    || Boolean.TRUE.equals(userDoc.getBoolean(FirestoreSchema.Users.FIELD_TESTER))
+                                    || Boolean.TRUE.equals(userDoc.getBoolean(FirestoreSchema.Users.FIELD_IS_TESTER))
+                    );
+                    if (hasTesterRole) {
+                        completeVerifiedTester(firebaseUser, callback);
+                        return;
+                    }
                     boolean hasAdminRole = userDoc.exists() && (
                             FirestoreSchema.Users.ROLE_ADMIN_VALUE.equalsIgnoreCase(
                                     userDoc.getString(FirestoreSchema.Users.FIELD_ROLE))
                                     || Boolean.TRUE.equals(userDoc.getBoolean(FirestoreSchema.Users.FIELD_ADMIN))
                                     || Boolean.TRUE.equals(userDoc.getBoolean(FirestoreSchema.Users.FIELD_IS_ADMIN))
                     );
-                    if (hasAdminRole) {
+                    if (hasAdminClaim || hasAdminRole) {
+                        completeVerifiedAdmin(firebaseUser, callback);
+                        return;
+                    }
+                    checkAdminRecordInFirestore(db, firebaseUser, isSignInAttempt, callback);
+                })
+                .addOnFailureListener(error -> {
+                    if (isTransientConnectivityError(error)) {
+                        handleTransientVerificationFailure(firebaseUser, isSignInAttempt, callback, error);
+                        return;
+                    }
+                    if (hasAdminClaim) {
+                        completeVerifiedAdmin(firebaseUser, callback);
+                        return;
+                    }
+                    checkAdminRecordInFirestore(db, firebaseUser, isSignInAttempt, callback);
+                });
+    }
+
+    private void checkAdminRecordInFirestore(
+            FirebaseFirestore db,
+            FirebaseUser firebaseUser,
+            boolean isSignInAttempt,
+            ResultCallback<AuthenticatedUser> callback
+    ) {
+        String uid = firebaseUser.getUid().trim();
+        db.collection(FirestoreSchema.Admins.COLLECTION)
+                .document(uid)
+                .get()
+                .addOnSuccessListener(adminDoc -> {
+                    if (adminDoc.exists()
+                            && !Boolean.FALSE.equals(adminDoc.getBoolean(FirestoreSchema.Admins.FIELD_ACTIVE))) {
                         completeVerifiedAdmin(firebaseUser, callback);
                         return;
                     }
@@ -241,12 +315,28 @@ public class FirebaseAuthRepository implements AuthRepository {
                 });
     }
 
+    private void completeVerifiedTester(
+            FirebaseUser firebaseUser,
+            ResultCallback<AuthenticatedUser> callback
+    ) {
+        AuthenticatedUser testerUser = toAuthenticatedUser(firebaseUser, UserRole.TESTER);
+        if (testerUser != null) {
+            verifiedTesterUid = testerUser.getUid();
+            verifiedAdminUid = testerUser.getUid();
+            verifiedSessionUid = testerUser.getUid();
+            callback.onSuccess(testerUser);
+        } else {
+            denyUnauthorizedSession(callback);
+        }
+    }
+
     private void completeVerifiedAdmin(
             FirebaseUser firebaseUser,
             ResultCallback<AuthenticatedUser> callback
     ) {
         AuthenticatedUser adminUser = toAuthenticatedUser(firebaseUser, UserRole.ADMIN);
         if (adminUser != null) {
+            verifiedTesterUid = null;
             verifiedAdminUid = adminUser.getUid();
             verifiedSessionUid = adminUser.getUid();
             callback.onSuccess(adminUser);
@@ -264,6 +354,7 @@ public class FirebaseAuthRepository implements AuthRepository {
             callback.onError(new AuthException("A sessão expirou. Inicia sessão novamente."));
             return;
         }
+        verifiedTesterUid = null;
         verifiedAdminUid = null;
         verifiedSessionUid = user.getUid();
         callback.onSuccess(user);

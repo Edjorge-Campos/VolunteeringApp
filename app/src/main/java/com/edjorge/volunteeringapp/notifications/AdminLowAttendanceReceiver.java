@@ -7,6 +7,7 @@ import android.content.Intent;
 import android.os.Handler;
 import android.os.Looper;
 
+import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 
@@ -72,7 +73,7 @@ public class AdminLowAttendanceReceiver extends BroadcastReceiver {
                     finishOnce.run();
                     return;
                 }
-                checkTodayShifts(appContext, todayIso, finishOnce);
+                checkTodayShifts(appContext, todayIso, false, null, finishOnce);
             }
 
             @Override
@@ -82,12 +83,32 @@ public class AdminLowAttendanceReceiver extends BroadcastReceiver {
         });
     }
 
-    private void checkTodayShifts(Context context, String todayIso, Runnable finishOnce) {
+    public static void runAttendanceCheckNow(
+            Context context,
+            boolean forceNotify,
+            @Nullable ResultCallback<String> callback
+    ) {
+        Context appContext = context.getApplicationContext();
+        String todayIso = DateFormatUtils.formatIsoDate(Calendar.getInstance());
+        checkTodayShifts(appContext, todayIso, forceNotify, callback, () -> {
+        });
+    }
+
+    private static void checkTodayShifts(
+            Context context,
+            String todayIso,
+            boolean forceNotify,
+            @Nullable ResultCallback<String> callback,
+            Runnable finishOnce
+    ) {
         ShiftRepository shiftRepository = new FirebaseShiftRepository();
         shiftRepository.getOpenShiftsByWeekday(Weekday.today(), new ResultCallback<List<Shift>>() {
             @Override
             public void onSuccess(List<Shift> shifts) {
                 if (shifts == null || shifts.isEmpty()) {
+                    if (callback != null) {
+                        callback.onSuccess("Sem turnos abertos hoje.");
+                    }
                     finishOnce.run();
                     return;
                 }
@@ -107,7 +128,10 @@ public class AdminLowAttendanceReceiver extends BroadcastReceiver {
                                         public void onSuccess(Set<String> absentIds) {
                                             evaluateShift(shift, signups, absentIds, lowShifts);
                                             if (remaining.decrementAndGet() == 0) {
-                                                notifyIfNeeded(context, todayIso, lowShifts);
+                                                String message = completeCheck(context, todayIso, lowShifts, forceNotify);
+                                                if (callback != null) {
+                                                    callback.onSuccess(message);
+                                                }
                                                 finishOnce.run();
                                             }
                                         }
@@ -116,7 +140,10 @@ public class AdminLowAttendanceReceiver extends BroadcastReceiver {
                                         public void onError(Exception error) {
                                             evaluateShift(shift, signups, Collections.emptySet(), lowShifts);
                                             if (remaining.decrementAndGet() == 0) {
-                                                notifyIfNeeded(context, todayIso, lowShifts);
+                                                String message = completeCheck(context, todayIso, lowShifts, forceNotify);
+                                                if (callback != null) {
+                                                    callback.onSuccess(message);
+                                                }
                                                 finishOnce.run();
                                             }
                                         }
@@ -127,7 +154,10 @@ public class AdminLowAttendanceReceiver extends BroadcastReceiver {
                         @Override
                         public void onError(Exception error) {
                             if (remaining.decrementAndGet() == 0) {
-                                notifyIfNeeded(context, todayIso, lowShifts);
+                                String message = completeCheck(context, todayIso, lowShifts, forceNotify);
+                                if (callback != null) {
+                                    callback.onSuccess(message);
+                                }
                                 finishOnce.run();
                             }
                         }
@@ -137,12 +167,15 @@ public class AdminLowAttendanceReceiver extends BroadcastReceiver {
 
             @Override
             public void onError(Exception error) {
+                if (callback != null) {
+                    callback.onError(error);
+                }
                 finishOnce.run();
             }
         });
     }
 
-    private void evaluateShift(
+    private static void evaluateShift(
             Shift shift,
             List<ShiftSignup> signups,
             Set<String> absentIds,
@@ -155,21 +188,43 @@ public class AdminLowAttendanceReceiver extends BroadcastReceiver {
         }
     }
 
-    private void notifyIfNeeded(Context context, String todayIso, List<String> lowShifts) {
+    private static String completeCheck(
+            Context context,
+            String todayIso,
+            List<String> lowShifts,
+            boolean forceNotify
+    ) {
         if (lowShifts.isEmpty()) {
-            return;
+            return "Todos os turnos de hoje têm 3+ voluntários confirmados.";
         }
-        ShiftReminderPreferences.setLastAdminAlertDate(context, todayIso);
+        Collections.sort(lowShifts);
+        String summary = android.text.TextUtils.join(", ", lowShifts);
+        boolean posted = notifyIfNeeded(context, todayIso, summary, forceNotify);
+        if (posted) {
+            return "Alerta enviado para: " + summary;
+        }
+        return "Turnos com <3 voluntários: " + summary + " (notificações bloqueadas).";
+    }
+
+    private static boolean notifyIfNeeded(
+            Context context,
+            String todayIso,
+            String summary,
+            boolean forceNotify
+    ) {
+        if (!forceNotify && todayIso.equals(ShiftReminderPreferences.getLastAdminAlertDate(context))) {
+            return false;
+        }
+        if (!forceNotify) {
+            ShiftReminderPreferences.setLastAdminAlertDate(context, todayIso);
+        }
         AdminLowAttendanceScheduler.ensureNotificationChannel(context);
 
         NotificationManagerCompat notificationManager = NotificationManagerCompat.from(context);
         if (!ShiftReminderScheduler.hasNotificationPermission(context)
                 || !notificationManager.areNotificationsEnabled()) {
-            return;
+            return false;
         }
-
-        Collections.sort(lowShifts);
-        String summary = android.text.TextUtils.join(", ", lowShifts);
 
         Intent openRoster = new Intent(context, ShiftRosterActivity.class);
         openRoster.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
@@ -185,7 +240,7 @@ public class AdminLowAttendanceReceiver extends BroadcastReceiver {
                 AdminLowAttendanceScheduler.CHANNEL_ID
         )
                 .setSmallIcon(R.drawable.ic_clock)
-                .setContentTitle("Poucos voluntários hoje")
+                .setContentTitle(forceNotify ? "Poucos voluntários hoje (teste)" : "Poucos voluntários hoje")
                 .setContentText("Turnos com menos de 3 inscritos: " + summary)
                 .setStyle(new NotificationCompat.BigTextStyle()
                         .bigText("Os seguintes turnos de hoje têm menos de 3 voluntários confirmados: " + summary))
@@ -195,7 +250,9 @@ public class AdminLowAttendanceReceiver extends BroadcastReceiver {
 
         try {
             notificationManager.notify(AdminLowAttendanceScheduler.REQUEST_CODE, builder.build());
+            return true;
         } catch (SecurityException ignored) {
+            return false;
         }
     }
 }

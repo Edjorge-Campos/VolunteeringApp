@@ -10,12 +10,15 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
 
+import androidx.core.app.NotificationCompat;
+import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
 
 import com.edjorge.volunteeringapp.R;
 import com.edjorge.volunteeringapp.domain.ShiftReminderCalculator;
 import com.edjorge.volunteeringapp.model.Shift;
 import com.edjorge.volunteeringapp.model.enums.Weekday;
+import com.edjorge.volunteeringapp.ui.schedule.SchedulePage;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -139,6 +142,36 @@ public final class ShiftReminderScheduler {
     ) {
         Context appContext = context.getApplicationContext();
         scheduleAlarm(appContext, entry, leadMinutes, System.currentTimeMillis() + AFTER_FIRE_ADVANCE_MS);
+    }
+
+    public static boolean sendTestReminderNotification(Context context) {
+        Context appContext = context.getApplicationContext();
+        ensureNotificationChannel(appContext);
+        NotificationManagerCompat notificationManager = NotificationManagerCompat.from(appContext);
+        if (!hasNotificationPermission(appContext) || !notificationManager.areNotificationsEnabled()) {
+            return false;
+        }
+        Intent openSchedule = new Intent(appContext, SchedulePage.class);
+        openSchedule.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        PendingIntent contentIntent = PendingIntent.getActivity(
+                appContext,
+                9_099,
+                openSchedule,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(appContext, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_clock)
+                .setContentTitle("Lembrete de turno (teste)")
+                .setContentText("Notificação de teste — toca para abrir os turnos.")
+                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                .setAutoCancel(true)
+                .setContentIntent(contentIntent);
+        try {
+            notificationManager.notify(9_099, builder.build());
+            return true;
+        } catch (SecurityException ignored) {
+            return false;
+        }
     }
 
     public static void clearAll(Context context) {

@@ -53,6 +53,10 @@ public abstract class BaseActivity extends AppCompatActivity {
         return false;
     }
 
+    protected boolean requiresTesterAuthorization() {
+        return false;
+    }
+
     private void enforceAdminSession() {
         if (getCurrentAuthenticatedUser() == null) {
             navigateToLoginClearingTask();
@@ -75,6 +79,13 @@ public abstract class BaseActivity extends AppCompatActivity {
                     navigateToLoginClearingTask();
                     return;
                 }
+                if (requiresTesterAuthorization()
+                        && error != null
+                        && FirebaseAuthRepository.TESTER_ONLY_ACCESS_MESSAGE.equals(error.getMessage())) {
+                    showShortToast(error.getMessage());
+                    finish();
+                    return;
+                }
                 if (requiresAdminAuthorization()
                         && error != null
                         && FirebaseAuthRepository.ADMIN_ONLY_ACCESS_MESSAGE.equals(error.getMessage())) {
@@ -88,7 +99,9 @@ public abstract class BaseActivity extends AppCompatActivity {
                 navigateToLoginClearingTask();
             }
         };
-        if (requiresAdminAuthorization()) {
+        if (requiresTesterAuthorization()) {
+            authRepository.verifyTesterSession(callback);
+        } else if (requiresAdminAuthorization()) {
             authRepository.verifyAdminSession(callback);
         } else {
             authRepository.verifyAuthenticatedSession(callback);

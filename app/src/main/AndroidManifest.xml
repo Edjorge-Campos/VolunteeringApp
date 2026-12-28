@@ -57,6 +57,10 @@
             android:name=".ui.birthday.WhatsAppSetupActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ui.testlab.TestLabActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <receiver
             android:name=".notifications.ShiftReminderReceiver"

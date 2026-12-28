@@ -51,7 +51,20 @@
     <string name="home_summary_loading">A verificar turnos disponíveis…</string>
     <string name="home_summary_action">Abrir escala</string>
     <string name="home_section_volunteering">Escalas e Horários</string>
-    <string name="home_section_community">Equipa e Conta</string>
+    <string name="home_section_admin">Administração</string>
+    <string name="home_section_tester">Developer / Tester</string>
+    <string name="home_section_account">Conta</string>
+    <string name="home_role_volunteer">Voluntário</string>
+    <string name="home_role_admin">Administrador</string>
+    <string name="home_role_tester">Tester</string>
+    <string name="home_subtitle_volunteer">Consulta o calendário e gere os teus turnos semanais.</string>
+    <string name="home_subtitle_admin">Gere turnos, presenças, aniversários da equipa e a tua escala.</string>
+    <string name="home_subtitle_tester">Acesso total de developer para testar papéis, alertas e dados.</string>
+    <string name="home_tester_title">Painel de Tester</string>
+    <string name="home_tester_desc">Dispara notificações de teste, alerta das 16:00, diagnóstico e dados sintéticos.</string>
+    <string name="home_tester_action">Abrir painel</string>
+    <string name="home_preview_banner">A pré-visualizar como %1$s</string>
+    <string name="home_preview_reset">Voltar a Tester</string>
 
     <string name="home_schedules_title">Turnos e Escalas</string>
     <string name="home_schedules_desc">Consulta o calendário mensal e gere as tuas inscrições em turnos abertos.</string>
@@ -70,15 +83,13 @@
     <string name="home_account_desc">Consulta os teus dados, atualiza o telemóvel ou termina a sessão.</string>
     <string name="home_account_action">Gerir perfil</string>
 
-    <!-- Laboratório temporário de testes (apenas debug) -->
-    <string name="test_lab_title">Laboratório de testes</string>
-    <string name="test_lab_home_description">Gera utilizadores, inscrições e aniversários de demonstração e limpa-os com um toque.</string>
-    <string name="test_lab_open">Abrir laboratório</string>
-    <string name="test_lab_warning">Usa apenas um projeto Firebase de desenvolvimento. Os dados ficam isolados em test_data, não alteram Users, turnos ou aniversários reais e não são lidos pelo bot. Os aniversários gerados ficam inativos.</string>
+    <!-- Painel de Tester (apenas role tester) -->
+    <string name="test_lab_title">Painel de Tester</string>
+    <string name="test_lab_warning">Apenas contas com role tester veem este painel. Os dados sintéticos ficam isolados em test_data e não afetam Users, turnos nem o bot WhatsApp.</string>
     <string name="test_lab_active_project">Projeto Firebase ativo: %1$s</string>
     <string name="test_lab_active_project_unknown">Projeto Firebase ativo: desconhecido</string>
     <string name="test_lab_loading">A carregar dados de teste…</string>
-    <string name="test_lab_ready">Laboratório pronto.</string>
+    <string name="test_lab_ready">Dados de teste prontos.</string>
     <string name="test_lab_generating">A gerar 150 utilizadores e inscrições…</string>
     <string name="test_lab_generated">Cenário de teste criado.</string>
     <string name="test_lab_resetting">A remover todos os dados de teste desta conta…</string>
@@ -87,7 +98,7 @@
     <string name="test_lab_generate">Gerar 150 utilizadores de teste</string>
     <string name="test_lab_reset">Limpar todos os dados de teste</string>
     <string name="test_lab_reset_title">Limpar dados de teste?</string>
-    <string name="test_lab_reset_confirmation">Serão removidos todos os utilizadores, inscrições e aniversários simulados criados por esta conta. Os dados reais não serão alterados.</string>
+    <string name="test_lab_reset_confirmation">Serão removidos todos os dados simulados criados por esta conta em test_data. Os dados reais não serão alterados.</string>
     <string name="test_lab_cancel">Cancelar</string>
     <string name="test_lab_counts_empty">Utilizadores: 0 · Inscrições: 0 · Aniversários: 0</string>
     <string name="test_lab_counts">Utilizadores: %1$d · Inscrições: %2$d · Aniversários: %3$d</string>
