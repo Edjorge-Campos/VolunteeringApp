@@ -4,8 +4,8 @@ package com.example.primeiraapp.model.enums;
  * Estado efetivo de participação de um utilizador face a um turno na interface de escalas.
  */
 public enum ShiftEnrollmentState {
-    SUBSCRIBED("✓ Inscrito", "Cancelar inscrição", false, true),
-    AVAILABLE("Disponível", "Inscrever-me", true, false),
+    SUBSCRIBED("✓ Todas as semanas", "Cancelar inscrição", false, true),
+    AVAILABLE("Disponível", "Inscrever-me todas as semanas", true, false),
     REQUIRES_AUTH("Disponível", "Inicia sessão para te inscreveres", false, false),
     CLOSED("Encerrado", "Turno encerrado", false, false);
 

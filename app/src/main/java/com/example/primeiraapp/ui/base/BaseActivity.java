@@ -54,28 +54,51 @@ public abstract class BaseActivity extends AppCompatActivity {
         return true;
     }
 
+    protected boolean requiresAdminAuthorization() {
+        return false;
+    }
+
     private void enforceAdminSession() {
         if (getCurrentAuthenticatedUser() == null) {
             navigateToLoginClearingTask();
             return;
         }
-        authRepository.verifyAdminSession(new ResultCallback<AuthenticatedUser>() {
+        ResultCallback<AuthenticatedUser> callback = new ResultCallback<AuthenticatedUser>() {
             @Override
             public void onSuccess(AuthenticatedUser user) {
-                // Sessão de administrador ativa e validada.
+                // A sessão foi validada com o nível de acesso requerido pelo ecrã.
             }
 
             @Override
             public void onError(Exception error) {
-                if (!isFinishing() && !isDestroyed() && getCurrentAuthenticatedUser() == null) {
-                    String message = error != null && error.getMessage() != null && !error.getMessage().trim().isEmpty()
-                            ? error.getMessage()
-                            : FirebaseAuthRepository.ADMIN_ONLY_ACCESS_MESSAGE;
-                    showLongToast(message);
-                    navigateToLoginClearingTask();
+                if (isFinishing() || isDestroyed()) {
+                    return;
                 }
+                if (getCurrentAuthenticatedUser() == null) {
+                    showLongToast(error != null && error.getMessage() != null
+                            ? error.getMessage()
+                            : "A sessão expirou. Inicia sessão novamente.");
+                    navigateToLoginClearingTask();
+                    return;
+                }
+                if (requiresAdminAuthorization()
+                        && error != null
+                        && FirebaseAuthRepository.ADMIN_ONLY_ACCESS_MESSAGE.equals(error.getMessage())) {
+                    showShortToast(error.getMessage());
+                    finish();
+                    return;
+                }
+                showLongToast(error != null && error.getMessage() != null
+                        ? error.getMessage()
+                        : "Não foi possível validar a sessão.");
+                navigateToLoginClearingTask();
             }
-        });
+        };
+        if (requiresAdminAuthorization()) {
+            authRepository.verifyAdminSession(callback);
+        } else {
+            authRepository.verifyAuthenticatedSession(callback);
+        }
     }
 
     @Override

@@ -94,6 +94,11 @@ public class WhatsAppSetupActivity extends BaseActivity {
     private boolean autoQrRequested = false;
 
     @Override
+    protected boolean requiresAdminAuthorization() {
+        return true;
+    }
+
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_whatsapp_setup);

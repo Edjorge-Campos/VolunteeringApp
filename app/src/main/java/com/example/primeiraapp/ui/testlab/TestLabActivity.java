@@ -32,6 +32,11 @@ public final class TestLabActivity extends BaseActivity {
     private boolean operationInProgress;
 
     @Override
+    protected boolean requiresAdminAuthorization() {
+        return true;
+    }
+
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         boolean isDebuggable = (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;

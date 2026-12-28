@@ -70,7 +70,7 @@ public class LoginActivity extends BaseActivity {
 
     private void verifyExistingAdminSession() {
         setLoading(true);
-        authRepository.verifyAdminSession(new ResultCallback<AuthenticatedUser>() {
+        authRepository.verifyAuthenticatedSession(new ResultCallback<AuthenticatedUser>() {
             @Override
             public void onSuccess(AuthenticatedUser user) {
                 navigateToHomeClearingTask();

@@ -18,11 +18,12 @@ a ficar pronto; aguarde o estado **Enabled/Ativado** na consola Firestore antes
 de testar os turnos.
 
 **Gerar 150 utilizadores** cria perfis fictícios, uma data de aniversário inativa
-por perfil e uma ou mais inscrições por utilizador nos turnos abertos disponíveis.
+por perfil e uma ou mais inscrições de teste por utilizador nos turnos abertos disponíveis.
 Os documentos são guardados exclusivamente em `test_data`; não são criadas contas
 Firebase Auth nem escritos dados nas coleções `Users`, `turnos/signups` ou
 `aniversarios`. O bot consulta apenas `aniversarios`, por isso estes dados não
-desencadeiam mensagens.
+desencadeiam mensagens. As inscrições sintéticas aparecem na lista administrativa
+de pessoas por turno, identificadas com `(teste)`, mas nunca contam como inscrições reais.
 
 **Limpar todos os dados de teste** apaga apenas documentos `android-test-lab-v1`
 da coleção `test_data` pertencentes ao administrador autenticado. O botão pede

@@ -4,7 +4,7 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // =========================================================================
-    // Funções auxiliares de Autenticação e Autorização (Acesso Exclusivo Admin)
+    // Funções auxiliares de Autenticação e Autorização
     // =========================================================================
 
     function signedIn() {
@@ -142,42 +142,45 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // Escalas e turnos: leitura e gestão exclusivas a administradores.
+    // Utilizadores autenticados podem consultar turnos e inscrever-se nos abertos;
+    // a gestão de turnos e a leitura global de inscritos continuam reservadas a admins.
     match /turnos/{shiftId} {
-      allow read: if isAdmin();
+      allow read: if signedIn();
       allow create: if isAdmin() && validShift(request.resource.data);
       allow update: if isAdmin() && validShift(request.resource.data);
       allow delete: if isAdmin();
 
       match /signups/{uid} {
-        allow read: if isAdmin() && ownsUserDocument(uid);
-        allow create: if isAdmin()
+        allow read: if isAdmin() || ownsUserDocument(uid);
+        allow create: if signedIn()
           && ownsUserDocument(uid)
           && shiftExistsAndIsOpen(shiftId)
-          && request.resource.data.keys().hasAll(["userId", "shiftId", "createdAt"])
-          && request.resource.data.keys().hasOnly(["userId", "shiftId", "createdAt"])
+          && request.resource.data.keys().hasAll(["userId", "shiftId", "displayName", "createdAt"])
+          && request.resource.data.keys().hasOnly(["userId", "shiftId", "displayName", "createdAt"])
           && request.resource.data.userId == request.auth.uid
           && request.resource.data.shiftId == shiftId
+          && request.resource.data.displayName is string
+          && request.resource.data.displayName.size() > 0
+          && request.resource.data.displayName.size() <= 120
           && request.resource.data.createdAt == request.time;
-        allow delete: if isAdmin() && ownsUserDocument(uid) && shiftExistsAndIsOpen(shiftId);
+        allow delete: if signedIn() && ownsUserDocument(uid) && shiftExistsAndIsOpen(shiftId);
         allow update: if false;
       }
     }
 
     // Permite consultar as inscrições próprias com uma única collection-group query.
     match /{path=**}/signups/{signupId} {
-      allow read: if isAdmin() && resource.data.userId == request.auth.uid;
+      allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
     }
 
-    // Perfis de conta: apenas administradores podem aceder/editar o seu próprio perfil,
-    // sendo impossível criar ou modificar campos de privilégio ('role', 'admin', 'isAdmin').
+    // Cada utilizador autenticado pode aceder ao próprio perfil, sem poder editar privilégios.
     match /Users/{uid} {
-      allow read: if isAdmin() && ownsUserDocument(uid);
-      allow create: if isAdmin()
+      allow read: if ownsUserDocument(uid);
+      allow create: if signedIn()
         && ownsUserDocument(uid)
         && request.resource.data.keys().hasOnly(["phoneNumber", "displayName", "availability", "email"])
         && validOptionalUserFields(request.resource.data, request.resource.data.keys());
-      allow update: if isAdmin()
+      allow update: if signedIn()
         && ownsUserDocument(uid)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["phoneNumber", "displayName", "availability", "email"])
         && validOptionalUserFields(request.resource.data, request.resource.data.diff(resource.data).affectedKeys());

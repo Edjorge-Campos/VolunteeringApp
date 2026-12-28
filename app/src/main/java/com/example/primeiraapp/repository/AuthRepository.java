@@ -13,6 +13,8 @@ public interface AuthRepository {
     @Nullable
     AuthenticatedUser getCurrentUser();
 
+    void verifyAuthenticatedSession(ResultCallback<AuthenticatedUser> callback);
+
     void verifyAdminSession(ResultCallback<AuthenticatedUser> callback);
 
     void resolveCurrentUserRole(ResultCallback<UserRole> callback);

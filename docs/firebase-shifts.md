@@ -1,30 +1,35 @@
-# Firebase Setup & Admin Access Control
+# Firebase Setup & Shift Access
 
 This project intentionally excludes `app/google-services.json`, Firebase service-account keys, `.env` files, and any other credentials (enforced via `.gitignore`, `scripts/git-hooks/pre-commit`, and CI secret scanning).
 
-## Admin-Only Access Model
+## Volunteer and Admin Access
 
-The Android application enforces **admin-only login** both in the client (`FirebaseAuthRepository` + `BaseActivity`) and in backend `firestore.rules`:
+Any Firebase Authentication account can sign in, view shifts, and create or cancel its own
+recurring signup. Public account creation remains disabled; create volunteer accounts in
+**Firebase Console > Authentication > Users**. Users can read their own profile and signup.
+Only admins can manage shifts, see all real signups, open the full roster, and use the test
+lab. Test-lab signups stay in `test_data` and appear in the admin roster with a `(teste)` label;
+they are not real volunteer assignments.
 
-1. In **Firebase Console > Authentication > Settings > User actions**, disable **Enable create (sign-up)** so external users cannot self-register via REST API.
-2. In **Firebase Console > Authentication > Users**, create the administrator account (Email/Password) and copy its **User UID**.
-3. Authorize that UID as an administrator using **either** method below:
-   - **Recommended (No CLI script required — Cloud Firestore Database):**
-     Create a document in the `admins` collection with Document ID equal to the **User UID**:
-     ```json
-     {
-       "email": "admin@example.org",
-       "ativo": true
-     }
-     ```
-     *(Clients can only read their own `admins/{uid}` document; `allow write: if false` ensures only the Firebase Console or Admin SDK can manage admins.)*
-   - **Alternative (Firebase Admin SDK Custom Claim):**
-     Assign custom claim `{ "admin": true }` to the target UID from a trusted server environment.
-
-4. Deploy the hardened Firestore rules from the repository root:
-   ```bash
-   firebase deploy --only firestore:rules
+In **Firebase Console > Authentication > Settings > User actions**, keep **Enable create
+(sign-up)** disabled so external users cannot self-register. Authorize administrator accounts
+using **either** method below:
+ - **Recommended (No CLI script required — Cloud Firestore Database):**
+   Create a document in the `admins` collection with Document ID equal to the **User UID**:
+   ```json
+   {
+     "email": "admin@example.org",
+     "ativo": true
+   }
    ```
+   *(Clients can only read their own `admins/{uid}` document; `allow write: if false` ensures only the Firebase Console or Admin SDK can manage admins.)*
+ - **Alternative (Firebase Admin SDK Custom Claim):**
+   Assign custom claim `{ "admin": true }` to the target UID from a trusted server environment.
+
+Deploy updated Firestore rules after changing access policies:
+```bash
+firebase deploy --only firestore:rules
+```
 
 ## Shift Document Schema
 
@@ -48,6 +53,13 @@ Signup documents at `turnos/{shiftId}/signups/{authUid}` are written atomically 
 {
   "userId": "the-auth-uid",
   "shiftId": "the-shift-document-id",
+  "displayName": "The volunteer's display name",
   "createdAt": "Firestore server timestamp"
 }
 ```
+
+Each signup is a persistent assignment to the recurring weekday shift; it remains active for
+future weeks until the volunteer cancels it. The display name is stored on the signup so the
+admin roster can show participants without granting access to full user profiles. Signup
+documents created before this field was added remain readable and are shown with a shortened
+user ID when no name is available.

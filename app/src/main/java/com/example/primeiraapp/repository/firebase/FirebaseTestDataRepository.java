@@ -31,7 +31,7 @@ public final class FirebaseTestDataRepository extends BaseFirestoreRepository
     private static final String TAG = "FirebaseTestDataRepo";
     private static final int TEST_USER_COUNT = 150;
     private static final int BATCH_SIZE = 400;
-    private static final String COLLECTION = "test_data";
+    static final String COLLECTION = "test_data";
 
     private static final String[] FIRST_NAMES = {
             "Ana", "Bruno", "Carla", "Diogo", "Eva", "Filipe", "Gonçalo", "Helena",

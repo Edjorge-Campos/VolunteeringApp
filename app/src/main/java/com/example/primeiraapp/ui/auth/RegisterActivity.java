@@ -6,8 +6,8 @@ import com.example.primeiraapp.repository.firebase.FirebaseAuthRepository;
 import com.example.primeiraapp.ui.base.BaseActivity;
 
 /**
- * Ecrã de auto-registo desativado em produção: apenas contas de administrador
- * previamente registadas na Firebase estão autorizadas a aceder à aplicação.
+ * Ecrã de auto-registo desativado em produção; as contas são criadas por um administrador
+ * na Firebase e os respetivos acessos são determinados pelo papel da conta.
  */
 public class RegisterActivity extends BaseActivity {
 

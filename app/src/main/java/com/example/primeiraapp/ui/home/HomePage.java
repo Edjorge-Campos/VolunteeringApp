@@ -13,6 +13,7 @@ import com.example.primeiraapp.R;
 import com.example.primeiraapp.model.AuthenticatedUser;
 import com.example.primeiraapp.model.Shift;
 import com.example.primeiraapp.model.UserProfile;
+import com.example.primeiraapp.model.enums.UserRole;
 import com.example.primeiraapp.model.enums.Weekday;
 import com.example.primeiraapp.repository.ResultCallback;
 import com.example.primeiraapp.repository.ShiftRepository;
@@ -25,14 +26,13 @@ import com.example.primeiraapp.ui.base.BaseActivity;
 import com.example.primeiraapp.ui.birthday.BirthdaysPage;
 import com.example.primeiraapp.ui.schedule.SchedulePage;
 import com.example.primeiraapp.ui.testlab.TestLabActivity;
+import com.example.primeiraapp.util.AppLogger;
 import com.example.primeiraapp.util.DateFormatUtils;
 
 import java.util.Calendar;
 import java.util.List;
 
 public class HomePage extends BaseActivity {
-
-    private static final String UNDEFINED_AVAILABILITY_LABEL = "Disponibilidade por definir";
 
     private final UserRepository userRepository = new FirebaseUserRepository();
     private final ShiftRepository shiftRepository = new FirebaseShiftRepository();
@@ -41,13 +41,15 @@ public class HomePage extends BaseActivity {
     private Button accountButton;
     private Button availabilityButton;
     private Button birthdaysButton;
+    private View availabilityCard;
+    private View birthdaysCard;
+    private View testLabCard;
 
     private TextView greetingText;
     private TextView dateText;
     private TextView avatarInitial;
     private TextView summaryHeadline;
     private TextView summaryDetail;
-    private TextView availabilityBadge;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -59,19 +61,19 @@ public class HomePage extends BaseActivity {
         availabilityButton = findViewById(R.id.dispButton);
         birthdaysButton = findViewById(R.id.BdayButton);
 
-        View testLabCard = findViewById(R.id.cardTestLab);
+        testLabCard = findViewById(R.id.cardTestLab);
         if (testLabCard != null) {
-            boolean isDebuggable = (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
-            testLabCard.setVisibility(isDebuggable ? View.VISIBLE : View.GONE);
+            testLabCard.setVisibility(View.GONE);
             testLabCard.setOnClickListener(view -> startActivity(new Intent(this, TestLabActivity.class)));
         }
+        availabilityCard = findViewById(R.id.cardAvailability);
+        birthdaysCard = findViewById(R.id.cardBirthdays);
 
         greetingText = findViewById(R.id.homeGreetingText);
         dateText = findViewById(R.id.homeDateText);
         avatarInitial = findViewById(R.id.homeAvatarInitial);
         summaryHeadline = findViewById(R.id.homeSummaryHeadline);
         summaryDetail = findViewById(R.id.homeSummaryDetail);
-        availabilityBadge = findViewById(R.id.homeAvailabilityBadge);
 
         schedulesButton.setOnClickListener(view ->
                 startActivity(new Intent(this, SchedulePage.class)));
@@ -90,6 +92,41 @@ public class HomePage extends BaseActivity {
     protected void onResume() {
         super.onResume();
         loadDashboardSummary();
+        resolveRoleForAdminFeatures();
+    }
+
+    private void resolveRoleForAdminFeatures() {
+        authRepository.resolveCurrentUserRole(new ResultCallback<UserRole>() {
+            @Override
+            public void onSuccess(UserRole role) {
+                boolean isAdmin = role != null && role.isAdmin();
+                if (availabilityCard != null) {
+                    availabilityCard.setVisibility(isAdmin ? View.VISIBLE : View.GONE);
+                }
+                if (birthdaysCard != null) {
+                    birthdaysCard.setVisibility(isAdmin ? View.VISIBLE : View.GONE);
+                }
+                if (testLabCard != null) {
+                    boolean isDebuggable =
+                            (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
+                    testLabCard.setVisibility(isAdmin && isDebuggable ? View.VISIBLE : View.GONE);
+                }
+            }
+
+            @Override
+            public void onError(Exception error) {
+                AppLogger.w("HomePage", "Não foi possível determinar o nível de acesso", error);
+                if (availabilityCard != null) {
+                    availabilityCard.setVisibility(View.GONE);
+                }
+                if (birthdaysCard != null) {
+                    birthdaysCard.setVisibility(View.GONE);
+                }
+                if (testLabCard != null) {
+                    testLabCard.setVisibility(View.GONE);
+                }
+            }
+        });
     }
 
     private void bindCardDelegates() {
@@ -139,11 +176,6 @@ public class HomePage extends BaseActivity {
                         if (profile.hasDisplayName()) {
                             applyGreeting(profile.getDisplayName());
                         }
-                        renderAvailabilityBadge(
-                                availabilityBadge,
-                                profile.getWeeklyAvailability(),
-                                UNDEFINED_AVAILABILITY_LABEL
-                        );
                     }
 
                     @Override

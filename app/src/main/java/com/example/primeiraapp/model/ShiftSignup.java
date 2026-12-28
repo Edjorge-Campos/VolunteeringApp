@@ -16,19 +16,27 @@ public class ShiftSignup {
     @PropertyName("shiftId")
     private String shiftId;
 
+    @PropertyName("displayName")
+    private String displayName;
+
     @PropertyName("createdAt")
     private Object createdAt;
 
     public ShiftSignup() {
     }
 
-    public ShiftSignup(String userId, String shiftId, Object createdAt) {
+    public ShiftSignup(String userId, String shiftId, String displayName, Object createdAt) {
         if (!isValidCandidate(shiftId, userId)) {
             throw new IllegalArgumentException("ShiftId e UID do utilizador são obrigatórios.");
         }
         this.userId = userId.trim();
         this.shiftId = shiftId.trim();
+        this.displayName = displayName == null ? "" : displayName.trim();
         this.createdAt = createdAt;
+    }
+
+    public ShiftSignup(String userId, String shiftId, Object createdAt) {
+        this(userId, shiftId, "", createdAt);
     }
 
     @Exclude
@@ -55,6 +63,16 @@ public class ShiftSignup {
     @PropertyName("shiftId")
     public void setShiftId(String shiftId) {
         this.shiftId = shiftId;
+    }
+
+    @PropertyName("displayName")
+    public String getDisplayName() {
+        return displayName;
+    }
+
+    @PropertyName("displayName")
+    public void setDisplayName(String displayName) {
+        this.displayName = displayName;
     }
 
     @PropertyName("createdAt")

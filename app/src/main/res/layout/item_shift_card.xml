@@ -92,7 +92,7 @@
             android:insetTop="0dp"
             android:insetBottom="0dp"
             android:minHeight="48dp"
-            android:text="Inscrever-me" />
+            android:text="Inscrever-me todas as semanas" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnShiftCancel"

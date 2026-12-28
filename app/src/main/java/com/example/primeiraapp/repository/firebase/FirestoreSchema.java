@@ -47,6 +47,7 @@ public final class FirestoreSchema {
         public static final String SUBCOLLECTION = "signups";
         public static final String FIELD_USER_ID = "userId";
         public static final String FIELD_SHIFT_ID = "shiftId";
+        public static final String FIELD_DISPLAY_NAME = "displayName";
         public static final String FIELD_CREATED_AT = "createdAt";
 
         private Signups() {

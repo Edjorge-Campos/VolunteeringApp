@@ -11,11 +11,14 @@ import androidx.annotation.Nullable;
 import com.example.primeiraapp.R;
 import com.example.primeiraapp.model.AuthenticatedUser;
 import com.example.primeiraapp.model.Shift;
+import com.example.primeiraapp.model.UserProfile;
 import com.example.primeiraapp.model.enums.Weekday;
 import com.example.primeiraapp.repository.ResultCallback;
 import com.example.primeiraapp.repository.ShiftRepository;
 import com.example.primeiraapp.repository.firebase.FirebaseShiftRepository;
+import com.example.primeiraapp.repository.firebase.FirebaseUserRepository;
 import com.example.primeiraapp.repository.firebase.FirestoreErrorMapper;
+import com.example.primeiraapp.repository.UserRepository;
 import com.example.primeiraapp.ui.base.BaseActivity;
 import com.example.primeiraapp.ui.common.MonthCalendarView;
 import com.example.primeiraapp.util.AppLogger;
@@ -32,6 +35,7 @@ public class SchedulePage extends BaseActivity implements ShiftCardBinder.ShiftA
     private static final String TAG = "SchedulePage";
 
     private final ShiftRepository shiftRepository = new FirebaseShiftRepository();
+    private final UserRepository userRepository = new FirebaseUserRepository();
     private final Set<String> subscribedShiftIds = new HashSet<>();
 
     private ShiftCardBinder shiftCardBinder;
@@ -290,28 +294,77 @@ public class SchedulePage extends BaseActivity implements ShiftCardBinder.ShiftA
         }
 
         actionButton.setEnabled(false);
-        actionButton.setText("A confirmar inscrição…");
+        actionButton.setText("A preparar inscrição semanal…");
 
-        shiftRepository.signUp(shiftId, currentUser.getUid(), new ResultCallback<Void>() {
+        userRepository.getProfile(
+                currentUser.getUid(),
+                currentUser.getEmail(),
+                new ResultCallback<UserProfile>() {
             @Override
-            public void onSuccess(Void result) {
-                subscribedShiftIds.add(shiftId);
-                showShortToast("Inscrição efetuada com sucesso.");
-                loadShiftsForWeekday(selectedWeekday);
-                refreshCalendarIndicators();
+            public void onSuccess(@Nullable UserProfile profile) {
+                String displayName = profile != null && profile.hasDisplayName()
+                        ? profile.getDisplayName()
+                        : UserProfile.extractFallbackName(
+                                currentUser.getDisplayName(),
+                                currentUser.getEmail()
+                        );
+                if (displayName.trim().isEmpty()) {
+                    displayName = "Voluntário";
+                }
+                if (displayName.length() > 120) {
+                    displayName = displayName.substring(0, 120);
+                }
+                createWeeklySignup(shift, actionButton, currentUser, displayName);
             }
 
             @Override
             public void onError(Exception error) {
-                actionButton.setEnabled(true);
-                actionButton.setText("Inscrever-me");
+                restoreSignupButton(actionButton);
                 showLongToast(FirestoreErrorMapper.toUserMessage(
                         error,
-                        "Não foi possível concluir a inscrição."
+                        "Não foi possível preparar a inscrição semanal."
                 ));
-                AppLogger.e(TAG, "Erro ao criar inscrição em turno", error);
+                AppLogger.e(TAG, "Erro ao carregar o perfil para a inscrição semanal", error);
             }
         });
+    }
+
+    private void createWeeklySignup(
+            Shift shift,
+            Button actionButton,
+            AuthenticatedUser currentUser,
+            String displayName
+    ) {
+        String shiftId = shift.getId();
+        shiftRepository.signUp(
+                shiftId,
+                currentUser.getUid(),
+                displayName,
+                new ResultCallback<Void>() {
+                    @Override
+                    public void onSuccess(Void result) {
+                        subscribedShiftIds.add(shiftId);
+                        showShortToast("Inscrição semanal efetuada com sucesso.");
+                        loadShiftsForWeekday(selectedWeekday);
+                        refreshCalendarIndicators();
+                    }
+
+                    @Override
+                    public void onError(Exception error) {
+                        restoreSignupButton(actionButton);
+                        showLongToast(FirestoreErrorMapper.toUserMessage(
+                                error,
+                                "Não foi possível concluir a inscrição semanal."
+                        ));
+                        AppLogger.e(TAG, "Erro ao criar inscrição em turno", error);
+                    }
+                }
+        );
+    }
+
+    private void restoreSignupButton(Button actionButton) {
+        actionButton.setEnabled(true);
+        actionButton.setText("Inscrever-me todas as semanas");
     }
 
     @Override

@@ -31,7 +31,7 @@ public final class FirestoreErrorMapper {
             switch (firestoreError.getCode()) {
                 case PERMISSION_DENIED:
                 case UNAUTHENTICATED:
-                    return "Acesso negado. Apenas administradores autorizados podem realizar esta operação.";
+                    return "Sem permissão para esta operação. Confirma a sessão e se as regras Firestore estão atualizadas.";
                 case UNAVAILABLE:
                 case DEADLINE_EXCEEDED:
                     return "Serviço temporariamente indisponível. Tenta novamente dentro de instantes.";

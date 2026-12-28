@@ -5,7 +5,7 @@
     <!-- Autenticação -->
     <string name="login_brand_eyebrow">Gestão de Voluntariado</string>
     <string name="login_welcome">Bem-vindo</string>
-    <string name="login_subtitle">Inicia sessão para consultares turnos, gerires inscrições e atualizares a tua disponibilidade.</string>
+    <string name="login_subtitle">Inicia sessão para consultares turnos e te inscreveres na escala semanal.</string>
     <string name="login_button">Entrar</string>
     <string name="login_submitting">A iniciar sessão…</string>
     <string name="login_divider_or">ou</string>
@@ -52,9 +52,10 @@
     <string name="home_schedules_desc">Consulta o calendário mensal e gere as tuas inscrições em turnos abertos.</string>
     <string name="home_schedules_action">Consultar turnos</string>
 
-    <string name="home_availability_title">Disponibilidade Semanal</string>
-    <string name="home_availability_desc">Assinala na grelha horária os dias e horas em que podes colaborar.</string>
-    <string name="home_availability_action">Definir disponibilidade</string>
+    <string name="home_availability_title">Pessoas por turno</string>
+    <string name="home_availability_desc">Consulta quem está inscrito em cada turno semanal.</string>
+    <string name="home_availability_action">Ver inscritos</string>
+    <string name="home_summary_badge">Escala semanal</string>
 
     <string name="home_birthdays_title">Aniversários da Equipa</string>
     <string name="home_birthdays_desc">Gere os contactos para envio automático de parabéns no WhatsApp.</string>
@@ -92,7 +93,7 @@
 
     <!-- Turnos e Calendário -->
     <string name="schedule_title">Turnos e Escalas</string>
-    <string name="schedule_subtitle">Seleciona um dia no calendário para veres os turnos abertos.</string>
+    <string name="schedule_subtitle">Seleciona um dia e inscreve-te num turno semanal. A inscrição mantém-se nas semanas seguintes até a cancelares.</string>
     <string name="schedule_legend_subscribed">Inscrito</string>
     <string name="schedule_legend_open">Com turnos abertos</string>
     <string name="schedule_today_btn">Hoje</string>
@@ -100,10 +101,28 @@
     <string name="schedule_loading">A carregar turnos…</string>
     <string name="schedule_empty">Não existem turnos abertos para este dia.</string>
 
-    <!-- Disponibilidade Semanal -->
-    <string name="disponibility_title">Disponibilidade Semanal</string>
-    <string name="disponibility_subtitle">Toca num bloco horário para assinalar ou remover a tua disponibilidade.</string>
-    <string name="disponibility_loading">A carregar disponibilidade…</string>
+    <!-- Pessoas inscritas nos turnos -->
+    <string name="roster_title">Pessoas por turno</string>
+    <string name="roster_subtitle">Vê todas as pessoas inscritas nos turnos semanais, incluindo turnos encerrados.</string>
+    <string name="roster_weekday_label">Dia da semana</string>
+    <string name="roster_checking_access">A validar acesso de administrador…</string>
+    <string name="roster_admin_only">A lista completa de inscritos está reservada a administradores.</string>
+    <string name="roster_select_weekday">Seleciona um dia da semana.</string>
+    <string name="roster_loading">A carregar turnos…</string>
+    <string name="roster_weekly_note">As inscrições apresentadas são recorrentes todas as semanas.</string>
+    <string name="roster_empty">Não existem turnos para este dia.</string>
+    <string name="roster_load_error">Não foi possível carregar os turnos.</string>
+    <string name="roster_loading_signups">A carregar inscritos…</string>
+    <string name="roster_no_signups">Ninguém inscrito neste turno.</string>
+    <string name="roster_signup_error">Não foi possível carregar os inscritos.</string>
+    <string name="roster_shift_open">Aberto</string>
+    <string name="roster_shift_closed">Encerrado</string>
+    <string name="roster_name_unavailable">Nome indisponível</string>
+    <string name="roster_legacy_signup_name">Utilizador · %1$s</string>
+    <plurals name="roster_signup_count">
+        <item quantity="one">%1$d pessoa inscrita</item>
+        <item quantity="other">%1$d pessoas inscritas</item>
+    </plurals>
 
     <!-- Aniversários -->
     <string name="birthdays_title">Aniversários da Equipa</string>
