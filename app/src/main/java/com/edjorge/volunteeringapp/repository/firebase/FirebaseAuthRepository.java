@@ -14,6 +14,7 @@ import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseAuthException;
 import com.google.firebase.auth.FirebaseAuthInvalidUserException;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.auth.UserProfileChangeRequest;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.FirebaseFirestoreException;
 
@@ -23,8 +24,6 @@ public class FirebaseAuthRepository implements AuthRepository {
             "Esta área está reservada a administradores autorizados.";
     public static final String TESTER_ONLY_ACCESS_MESSAGE =
             "Esta área está reservada a contas de tester.";
-    public static final String REGISTRATION_DISABLED_MESSAGE =
-            "O registo público está desativado. Pede a um administrador para criar a tua conta na Firebase.";
     private static final String TRANSIENT_NETWORK_MESSAGE =
             "Sem ligação ao serviço. Verifica a tua ligação à internet e tenta novamente.";
 
@@ -124,7 +123,47 @@ public class FirebaseAuthRepository implements AuthRepository {
 
     @Override
     public void createUser(String email, String password, ResultCallback<AuthenticatedUser> callback) {
-        callback.onError(new AuthException(REGISTRATION_DISABLED_MESSAGE));
+        createUser("", email, password, callback);
+    }
+
+    @Override
+    public void createUser(
+            String displayName,
+            String email,
+            String password,
+            ResultCallback<AuthenticatedUser> callback
+    ) {
+        String cleanEmail = email == null ? "" : email.trim();
+        String cleanName = displayName == null ? "" : displayName.trim();
+        auth.createUserWithEmailAndPassword(cleanEmail, password)
+                .addOnCompleteListener(task -> {
+                    if (!task.isSuccessful()) {
+                        callback.onError(FirebaseAuthErrorMapper.toRegisterException(task.getException()));
+                        return;
+                    }
+                    FirebaseUser firebaseUser = auth.getCurrentUser();
+                    if (firebaseUser == null && task.getResult() != null) {
+                        firebaseUser = task.getResult().getUser();
+                    }
+                    if (firebaseUser == null || firebaseUser.getUid().trim().isEmpty()) {
+                        callback.onError(new AuthException(
+                                "A conta foi criada, mas a sessão não ficou disponível. Tenta iniciar sessão."
+                        ));
+                        return;
+                    }
+                    FirebaseUser createdUser = firebaseUser;
+                    if (!cleanName.isEmpty()) {
+                        UserProfileChangeRequest profileUpdate = new UserProfileChangeRequest.Builder()
+                                .setDisplayName(cleanName)
+                                .build();
+                        createdUser.updateProfile(profileUpdate)
+                                .addOnCompleteListener(profileTask ->
+                                        completeVerifiedVolunteer(createdUser, cleanName, callback)
+                                );
+                    } else {
+                        completeVerifiedVolunteer(createdUser, null, callback);
+                    }
+                });
     }
 
     @Override
@@ -349,11 +388,27 @@ public class FirebaseAuthRepository implements AuthRepository {
             FirebaseUser firebaseUser,
             ResultCallback<AuthenticatedUser> callback
     ) {
-        AuthenticatedUser user = toAuthenticatedUser(firebaseUser, UserRole.VOLUNTEER);
-        if (user == null) {
+        completeVerifiedVolunteer(firebaseUser, null, callback);
+    }
+
+    private void completeVerifiedVolunteer(
+            FirebaseUser firebaseUser,
+            @Nullable String displayNameOverride,
+            ResultCallback<AuthenticatedUser> callback
+    ) {
+        if (firebaseUser == null || firebaseUser.getUid().trim().isEmpty()) {
             callback.onError(new AuthException("A sessão expirou. Inicia sessão novamente."));
             return;
         }
+        String effectiveName = (displayNameOverride != null && !displayNameOverride.trim().isEmpty())
+                ? displayNameOverride.trim()
+                : firebaseUser.getDisplayName();
+        AuthenticatedUser user = new AuthenticatedUser(
+                firebaseUser.getUid(),
+                firebaseUser.getEmail(),
+                effectiveName,
+                UserRole.VOLUNTEER
+        );
         verifiedTesterUid = null;
         verifiedAdminUid = null;
         verifiedSessionUid = user.getUid();

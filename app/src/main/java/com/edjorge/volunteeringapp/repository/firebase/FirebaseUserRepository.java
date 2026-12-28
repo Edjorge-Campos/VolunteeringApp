@@ -4,6 +4,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.edjorge.volunteeringapp.domain.PhoneValidator;
+import com.edjorge.volunteeringapp.domain.RegisterCredentialsValidator;
 import com.edjorge.volunteeringapp.domain.RegisterValidator;
 import com.edjorge.volunteeringapp.model.UserProfile;
 import com.edjorge.volunteeringapp.model.WeeklyAvailability;
@@ -53,6 +54,37 @@ public class FirebaseUserRepository extends BaseFirestoreRepository implements U
                     callback.onSuccess(profile);
                 })
                 .addOnFailureListener(callback::onError);
+    }
+
+    @Override
+    public void createInitialProfile(String userId, String email, String displayName, ResultCallback<Void> callback) {
+        if (isBlank(userId)) {
+            callback.onError(new IllegalArgumentException("UID do utilizador inválido."));
+            return;
+        }
+        String cleanName = displayName == null ? "" : displayName.trim();
+        if (cleanName.isEmpty()) {
+            callback.onError(new IllegalArgumentException("Introduz o teu nome."));
+            return;
+        }
+        if (cleanName.length() > RegisterCredentialsValidator.MAX_NAME_LENGTH) {
+            callback.onError(new IllegalArgumentException("O nome não pode ultrapassar 120 caracteres."));
+            return;
+        }
+
+        Map<String, Object> values = new HashMap<>();
+        values.put(FirestoreSchema.Users.FIELD_DISPLAY_NAME, cleanName);
+        String cleanEmail = email == null ? "" : email.trim();
+        if (!cleanEmail.isEmpty()) {
+            values.put(FirestoreSchema.Users.FIELD_EMAIL, cleanEmail);
+        }
+
+        forwardVoidTask(
+                getFirestore().collection(FirestoreSchema.Users.COLLECTION)
+                        .document(userId.trim())
+                        .set(values, SetOptions.merge()),
+                callback
+        );
     }
 
     @Override

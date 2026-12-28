@@ -23,6 +23,7 @@
     <string name="register_name_label">Nome completo</string>
     <string name="register_email_label">Email</string>
     <string name="register_password_label">Palavra-passe</string>
+    <string name="register_password_helper">Mín. 8 caracteres, com maiúscula, minúscula e número.</string>
     <string name="register_password_confirmation_label">Confirmar palavra-passe</string>
     <string name="register_availability_label">Dia preferencial de disponibilidade</string>
     <string name="register_profile_title">Completar perfil</string>

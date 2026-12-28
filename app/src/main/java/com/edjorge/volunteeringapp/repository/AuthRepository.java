@@ -20,6 +20,15 @@ public interface AuthRepository {
 
     void createUser(String email, String password, ResultCallback<AuthenticatedUser> callback);
 
+    default void createUser(
+            String displayName,
+            String email,
+            String password,
+            ResultCallback<AuthenticatedUser> callback
+    ) {
+        createUser(email, password, callback);
+    }
+
     void signIn(String email, String password, ResultCallback<AuthenticatedUser> callback);
 
     void sendPasswordResetEmail(String email, ResultCallback<Void> callback);

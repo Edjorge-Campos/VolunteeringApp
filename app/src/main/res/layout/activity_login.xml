@@ -135,8 +135,7 @@
             android:layout_height="wrap_content"
             android:layout_marginVertical="16dp"
             android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:visibility="gone">
+            android:orientation="horizontal">
 
             <View
                 android:layout_width="0dp"
@@ -164,8 +163,7 @@
             style="@style/Widget.App.Button.Secondary"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/create_account_link"
-            android:visibility="gone" />
+            android:text="@string/create_account_link" />
 
     </LinearLayout>
 </ScrollView>

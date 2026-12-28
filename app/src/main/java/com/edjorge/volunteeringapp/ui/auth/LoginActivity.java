@@ -1,9 +1,9 @@
 package com.edjorge.volunteeringapp.ui.auth;
 
-import static android.view.View.GONE;
 import static android.view.View.VISIBLE;
 
 import android.app.AlertDialog;
+import android.content.Intent;
 import android.os.Bundle;
 import android.text.InputType;
 import android.view.View;
@@ -32,6 +32,7 @@ public class LoginActivity extends BaseActivity {
     private TextInputLayout emailLayout;
     private TextInputLayout passwordLayout;
     private Button loginButton;
+    private View createAccountButton;
     private TextView messageView;
 
     @Override
@@ -53,9 +54,11 @@ public class LoginActivity extends BaseActivity {
         loginButton = findViewById(R.id.loginButton);
         messageView = findViewById(R.id.loginMessage);
 
-        View createAccountButton = findViewById(R.id.createAccountLink);
+        createAccountButton = findViewById(R.id.createAccountLink);
         if (createAccountButton != null) {
-            createAccountButton.setVisibility(GONE);
+            createAccountButton.setVisibility(VISIBLE);
+            createAccountButton.setOnClickListener(view ->
+                    startActivity(new Intent(this, RegisterActivity.class)));
         }
 
         SimpleTextWatcher watcher = text -> updateValidation(formState.isSubmitAttempted());
@@ -153,6 +156,9 @@ public class LoginActivity extends BaseActivity {
     private void setLoading(boolean loading) {
         loginButton.setEnabled(!loading && loginUseCase.validate(readCredentials()).isValid());
         loginButton.setText(loading ? R.string.login_submitting : R.string.login_button);
+        if (createAccountButton != null) {
+            createAccountButton.setEnabled(!loading);
+        }
     }
 
     private void openPasswordResetDialog() {
