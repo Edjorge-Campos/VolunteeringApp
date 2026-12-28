@@ -15,11 +15,7 @@ public interface ShiftRepository {
 
     void getAllOpenShifts(ResultCallback<List<Shift>> callback);
 
-    void getShiftSignups(
-            String shiftId,
-            String testDataOwnerUid,
-            ResultCallback<List<ShiftSignup>> callback
-    );
+    void getShiftSignups(String shiftId, ResultCallback<List<ShiftSignup>> callback);
 
     void getSubscribedShiftIds(String userId, List<Shift> shifts, ResultCallback<Set<String>> callback);
 

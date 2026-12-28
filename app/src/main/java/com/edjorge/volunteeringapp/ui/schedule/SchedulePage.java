@@ -1,9 +1,13 @@
 package com.edjorge.volunteeringapp.ui.schedule;
 
+import android.Manifest;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.TextView;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -11,6 +15,8 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.edjorge.volunteeringapp.R;
 import com.edjorge.volunteeringapp.model.AuthenticatedUser;
 import com.edjorge.volunteeringapp.model.Shift;
+import com.edjorge.volunteeringapp.notifications.ShiftReminderPreferences;
+import com.edjorge.volunteeringapp.notifications.ShiftReminderScheduler;
 import com.edjorge.volunteeringapp.ui.base.BaseActivity;
 import com.edjorge.volunteeringapp.ui.common.MonthCalendarView;
 import com.edjorge.volunteeringapp.util.DateFormatUtils;
@@ -25,6 +31,8 @@ public class SchedulePage extends BaseActivity implements ShiftAdapter.ShiftActi
     private TextView selectedDayHeader;
     private TextView shiftCountBadge;
     private boolean reloadAfterStop;
+    private boolean notificationPermissionRequested;
+    private ActivityResultLauncher<String> notificationPermissionLauncher;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -34,6 +42,14 @@ public class SchedulePage extends BaseActivity implements ShiftAdapter.ShiftActi
 
         viewModel = new ViewModelProvider(this).get(ScheduleViewModel.class);
         shiftAdapter = new ShiftAdapter(this);
+        notificationPermissionLauncher = registerForActivityResult(
+                new ActivityResultContracts.RequestPermission(),
+                granted -> {
+                    if (granted) {
+                        ShiftReminderScheduler.rescheduleAll(this);
+                    }
+                }
+        );
 
         calendarView = findViewById(R.id.scheduleCalendar);
         shiftRecyclerView = findViewById(R.id.shiftRecyclerView);
@@ -68,6 +84,13 @@ public class SchedulePage extends BaseActivity implements ShiftAdapter.ShiftActi
                         indicators.getOpenWeekdays(),
                         indicators.getSubscribedWeekdays()
                 );
+                if (indicators.isSyncedWithUser()) {
+                    ShiftReminderScheduler.syncSubscribedShifts(
+                            this,
+                            indicators.getAllOpenShifts(),
+                            indicators.getSubscribedShiftIds()
+                    );
+                }
             }
         });
         viewModel.getToastEvent().observe(this, event -> {
@@ -157,6 +180,13 @@ public class SchedulePage extends BaseActivity implements ShiftAdapter.ShiftActi
             showShortToast("Precisa de iniciar sessão para se inscrever.");
             navigateToLoginClearingTask();
             return;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && !notificationPermissionRequested
+                && ShiftReminderPreferences.isEnabled(this)
+                && !ShiftReminderScheduler.hasNotificationPermission(this)) {
+            notificationPermissionRequested = true;
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
         }
         viewModel.signUp(shift, currentUser);
     }

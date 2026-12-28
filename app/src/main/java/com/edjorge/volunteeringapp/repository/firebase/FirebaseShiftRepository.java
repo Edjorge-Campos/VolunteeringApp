@@ -16,7 +16,6 @@ import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.FirebaseFirestoreException;
-import com.google.firebase.firestore.QueryDocumentSnapshot;
 
 import java.util.Collections;
 import java.util.HashMap;
@@ -97,11 +96,7 @@ public class FirebaseShiftRepository extends BaseFirestoreRepository implements 
     }
 
     @Override
-    public void getShiftSignups(
-            String shiftId,
-            String testDataOwnerUid,
-            ResultCallback<List<ShiftSignup>> callback
-    ) {
+    public void getShiftSignups(String shiftId, ResultCallback<List<ShiftSignup>> callback) {
         if (isBlank(shiftId)) {
             callback.onError(new IllegalArgumentException("O turno é obrigatório."));
             return;
@@ -123,50 +118,10 @@ public class FirebaseShiftRepository extends BaseFirestoreRepository implements 
                                 }
                             }
                     );
-                    loadTestSignups(normalizedShiftId, testDataOwnerUid, signups, callback);
+                    callback.onSuccess(signups);
                 })
                 .addOnFailureListener(error -> {
                     AppLogger.e(TAG, "Erro ao consultar pessoas inscritas no turno", error);
-                    callback.onError(error);
-                });
-    }
-
-    private void loadTestSignups(
-            String shiftId,
-            String testDataOwnerUid,
-            List<ShiftSignup> realSignups,
-            ResultCallback<List<ShiftSignup>> callback
-    ) {
-        if (isBlank(testDataOwnerUid)) {
-            callback.onSuccess(realSignups);
-            return;
-        }
-
-        getFirestore().collection(FirebaseTestDataRepository.COLLECTION)
-                .whereEqualTo("source", FirebaseTestDataRepository.SOURCE)
-                .whereEqualTo("ownerUid", testDataOwnerUid.trim())
-                .get()
-                .addOnSuccessListener(snapshot -> {
-                    for (QueryDocumentSnapshot document : snapshot) {
-                        if (!"signup".equals(document.getString("type"))
-                                || !shiftId.equals(document.getString("shiftId"))) {
-                            continue;
-                        }
-                        String userId = document.getString("userId");
-                        String displayName = document.getString("displayName");
-                        if (!isBlank(userId) && !isBlank(displayName)) {
-                            realSignups.add(new ShiftSignup(
-                                    userId,
-                                    shiftId,
-                                    displayName.trim() + " (teste)",
-                                    document.get("createdAt")
-                            ));
-                        }
-                    }
-                    callback.onSuccess(realSignups);
-                })
-                .addOnFailureListener(error -> {
-                    AppLogger.e(TAG, "Erro ao consultar inscrições de teste do turno", error);
                     callback.onError(error);
                 });
     }

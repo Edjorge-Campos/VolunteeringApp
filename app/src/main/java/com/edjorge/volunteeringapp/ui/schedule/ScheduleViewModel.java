@@ -97,10 +97,26 @@ public class ScheduleViewModel extends ViewModel {
     public static final class CalendarIndicators {
         private final Set<Integer> openWeekdays;
         private final Set<Integer> subscribedWeekdays;
+        private final List<Shift> allOpenShifts;
+        private final Set<String> subscribedShiftIds;
+        private final boolean syncedWithUser;
 
-        public CalendarIndicators(Set<Integer> openWeekdays, Set<Integer> subscribedWeekdays) {
+        public CalendarIndicators(
+                Set<Integer> openWeekdays,
+                Set<Integer> subscribedWeekdays,
+                List<Shift> allOpenShifts,
+                Set<String> subscribedShiftIds,
+                boolean syncedWithUser
+        ) {
             this.openWeekdays = Collections.unmodifiableSet(new HashSet<>(openWeekdays));
             this.subscribedWeekdays = Collections.unmodifiableSet(new HashSet<>(subscribedWeekdays));
+            this.allOpenShifts = allOpenShifts == null
+                    ? Collections.emptyList()
+                    : Collections.unmodifiableList(new ArrayList<>(allOpenShifts));
+            this.subscribedShiftIds = subscribedShiftIds == null
+                    ? Collections.emptySet()
+                    : Collections.unmodifiableSet(new HashSet<>(subscribedShiftIds));
+            this.syncedWithUser = syncedWithUser;
         }
 
         public Set<Integer> getOpenWeekdays() {
@@ -109,6 +125,18 @@ public class ScheduleViewModel extends ViewModel {
 
         public Set<Integer> getSubscribedWeekdays() {
             return subscribedWeekdays;
+        }
+
+        public List<Shift> getAllOpenShifts() {
+            return allOpenShifts;
+        }
+
+        public Set<String> getSubscribedShiftIds() {
+            return subscribedShiftIds;
+        }
+
+        public boolean isSyncedWithUser() {
+            return syncedWithUser;
         }
     }
 
@@ -398,7 +426,14 @@ public class ScheduleViewModel extends ViewModel {
                 }
                 Set<Integer> openWeekdays = extractValidWeekdays(allOpenShifts);
                 if (currentUser == null || allOpenShifts.isEmpty()) {
-                    calendarIndicators.setValue(new CalendarIndicators(openWeekdays, Collections.emptySet()));
+                    boolean synced = currentUser != null && allOpenShifts.isEmpty();
+                    calendarIndicators.setValue(new CalendarIndicators(
+                            openWeekdays,
+                            Collections.emptySet(),
+                            allOpenShifts,
+                            Collections.emptySet(),
+                            synced
+                    ));
                     return;
                 }
 
@@ -418,13 +453,25 @@ public class ScheduleViewModel extends ViewModel {
                                         subscribedWeekdays.add(shift.getDiaDaSemana());
                                     }
                                 }
-                                calendarIndicators.setValue(new CalendarIndicators(openWeekdays, subscribedWeekdays));
+                                calendarIndicators.setValue(new CalendarIndicators(
+                                        openWeekdays,
+                                        subscribedWeekdays,
+                                        allOpenShifts,
+                                        subscribedIds,
+                                        true
+                                ));
                             }
 
                             @Override
                             public void onError(Exception error) {
                                 if (generation == calendarRefreshGeneration) {
-                                    calendarIndicators.setValue(new CalendarIndicators(openWeekdays, Collections.emptySet()));
+                                    calendarIndicators.setValue(new CalendarIndicators(
+                                            openWeekdays,
+                                            Collections.emptySet(),
+                                            allOpenShifts,
+                                            Collections.emptySet(),
+                                            false
+                                    ));
                                 }
                             }
                         }

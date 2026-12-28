@@ -229,7 +229,6 @@ public class ShiftRosterViewModel extends ViewModel {
     ) {
         shiftRepository.getShiftSignups(
                 shift.getId(),
-                currentUserId,
                 new ResultCallback<List<ShiftSignup>>() {
                     @Override
                     public void onSuccess(List<ShiftSignup> signups) {

@@ -1,0 +1,74 @@
+package com.edjorge.volunteeringapp.notifications;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import com.edjorge.volunteeringapp.domain.ShiftReminderCalculator;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+public final class ShiftReminderPreferences {
+
+    private static final String PREFS_NAME = "shift_reminders_prefs";
+    private static final String KEY_ENABLED = "enabled";
+    private static final String KEY_LEAD_MINUTES = "lead_minutes";
+    private static final String KEY_ENTRIES = "entries";
+
+    private ShiftReminderPreferences() {
+    }
+
+    public static boolean isEnabled(Context context) {
+        return prefs(context).getBoolean(KEY_ENABLED, true);
+    }
+
+    public static void setEnabled(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(KEY_ENABLED, enabled).apply();
+    }
+
+    public static int getLeadMinutes(Context context) {
+        return prefs(context).getInt(KEY_LEAD_MINUTES, ShiftReminderCalculator.DEFAULT_LEAD_MINUTES);
+    }
+
+    public static void setLeadMinutes(Context context, int leadMinutes) {
+        prefs(context).edit().putInt(KEY_LEAD_MINUTES, leadMinutes).apply();
+    }
+
+    public static List<ScheduledReminderEntry> getEntries(Context context) {
+        Set<String> stored = prefs(context).getStringSet(KEY_ENTRIES, null);
+        List<ScheduledReminderEntry> entries = new ArrayList<>();
+        if (stored == null || stored.isEmpty()) {
+            return entries;
+        }
+        Set<String> copy = new HashSet<>(stored);
+        for (String raw : copy) {
+            ScheduledReminderEntry parsed = ScheduledReminderEntry.parse(raw);
+            if (parsed != null) {
+                entries.add(parsed);
+            }
+        }
+        return entries;
+    }
+
+    public static void saveEntries(Context context, List<ScheduledReminderEntry> entries) {
+        Set<String> serialized = new HashSet<>();
+        if (entries != null) {
+            for (ScheduledReminderEntry entry : entries) {
+                if (entry != null) {
+                    serialized.add(entry.serialize());
+                }
+            }
+        }
+        prefs(context).edit().putStringSet(KEY_ENTRIES, serialized).apply();
+    }
+
+    public static void clearEntries(Context context) {
+        prefs(context).edit().remove(KEY_ENTRIES).apply();
+    }
+
+    private static SharedPreferences prefs(Context context) {
+        return context.getApplicationContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+    }
+}

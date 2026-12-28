@@ -163,4 +163,27 @@
     <string name="account_save_phone">Guardar telemóvel</string>
     <string name="account_logout">Terminar sessão</string>
     <string name="nav_back">Voltar</string>
+
+    <!-- Lembretes de turnos -->
+    <string name="reminder_channel_name">Lembretes de turnos</string>
+    <string name="reminder_channel_description">Avisos locais antes dos teus turnos semanais de voluntariado.</string>
+    <string name="reminder_notification_title">Turno de voluntariado em breve</string>
+    <string name="reminder_notification_body">O teu turno de %1$s começa às %2$s.</string>
+    <string name="account_reminders_title">Lembretes de turnos</string>
+    <string name="account_reminders_subtitle">Recebe uma notificação antes dos teus turnos semanais.</string>
+    <string name="account_reminders_switch">Ativar lembretes</string>
+    <string name="account_reminders_lead_label">Avisar com antecedência</string>
+    <string name="account_reminders_permission_denied">Ativa as notificações nas definições do telemóvel para receber lembretes.</string>
+    <string name="account_reminders_disabled">Lembretes desativados.</string>
+    <string name="account_reminders_none">Ainda não tens turnos inscritos para lembrar.</string>
+    <plurals name="account_reminders_active_count">
+        <item quantity="one">%1$d turno semanal com lembrete ativo</item>
+        <item quantity="other">%1$d turnos semanais com lembrete ativo</item>
+    </plurals>
+    <string-array name="reminder_lead_time_labels">
+        <item>30 minutos antes</item>
+        <item>1 hora antes</item>
+        <item>2 horas antes</item>
+        <item>1 dia antes</item>
+    </string-array>
 </resources>

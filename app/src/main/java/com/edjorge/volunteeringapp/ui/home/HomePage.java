@@ -25,7 +25,6 @@ import com.edjorge.volunteeringapp.ui.base.BaseActivity;
 import com.edjorge.volunteeringapp.ui.birthday.BirthdaysPage;
 import com.edjorge.volunteeringapp.ui.roster.ShiftRosterActivity;
 import com.edjorge.volunteeringapp.ui.schedule.SchedulePage;
-import com.edjorge.volunteeringapp.ui.testlab.TestLabActivity;
 import com.edjorge.volunteeringapp.util.AppLogger;
 import com.edjorge.volunteeringapp.util.DateFormatUtils;
 
@@ -64,7 +63,7 @@ public class HomePage extends BaseActivity {
         testLabCard = findViewById(R.id.cardTestLab);
         if (testLabCard != null) {
             testLabCard.setVisibility(View.GONE);
-            testLabCard.setOnClickListener(view -> startActivity(new Intent(this, TestLabActivity.class)));
+            testLabCard.setOnClickListener(view -> openDebugTestLab());
         }
         availabilityCard = findViewById(R.id.cardAvailability);
         birthdaysCard = findViewById(R.id.cardBirthdays);
@@ -93,6 +92,16 @@ public class HomePage extends BaseActivity {
         super.onResume();
         loadDashboardSummary();
         resolveRoleForAdminFeatures();
+    }
+
+    private void openDebugTestLab() {
+        boolean isDebuggable = (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
+        if (!isDebuggable) {
+            return;
+        }
+        Intent intent = new Intent();
+        intent.setClassName(this, "com.edjorge.volunteeringapp.ui.testlab.TestLabActivity");
+        startActivity(intent);
     }
 
     private void resolveRoleForAdminFeatures() {
