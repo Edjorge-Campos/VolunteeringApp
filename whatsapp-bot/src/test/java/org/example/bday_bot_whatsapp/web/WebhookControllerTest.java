@@ -34,7 +34,7 @@ class WebhookControllerTest {
         mensagemProcessadaService = mock(MensagemProcessadaService.class);
         wahaService = mock(WahaService.class);
         when(wahaService.getGroupId()).thenReturn(GROUP_ID);
-        when(mensagemProcessadaService.jaFoiProcessada("message-1")).thenReturn(false);
+        when(mensagemProcessadaService.tentarReclamar("message-1")).thenReturn(true);
         controller = new WebhookController(
                 mensagemProcessadaService,
                 wahaService,
@@ -53,7 +53,7 @@ class WebhookControllerTest {
                 "Os aniversários são geridos na VolunteeringApp 😊 Adiciona ou atualiza a data diretamente na app.",
                 java.util.List.of()
         );
-        verify(mensagemProcessadaService).marcarProcessada("message-1");
+        verify(mensagemProcessadaService).concluir("message-1", "PROCESSED");
     }
 
     @Test
@@ -70,13 +70,13 @@ class WebhookControllerTest {
 
     @Test
     void mensagemDuplicadaNaoVoltaASerRespondida() {
-        when(mensagemProcessadaService.jaFoiProcessada("message-1")).thenReturn(true);
+        when(mensagemProcessadaService.tentarReclamar("message-1")).thenReturn(false);
 
         Map<String, String> response = controller.receber(SECRET, event("!ajuda"));
 
         assertEquals("duplicate", response.get("status"));
         verify(wahaService, never()).enviarMensagem(anyString(), anyList());
-        verify(mensagemProcessadaService, never()).marcarProcessada("message-1");
+        verify(mensagemProcessadaService, never()).concluir(anyString(), anyString());
     }
 
     @Test

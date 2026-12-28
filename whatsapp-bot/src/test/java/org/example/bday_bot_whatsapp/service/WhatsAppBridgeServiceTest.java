@@ -40,7 +40,7 @@ class WhatsAppBridgeServiceTest {
         when(statusDoc.set(anyMap())).thenReturn(ApiFutures.immediateFuture(mock(WriteResult.class)));
         when(wahaService.getGroupId()).thenReturn("120363000@g.us");
 
-        bridgeService = new WhatsAppBridgeService(firestore, wahaService, "whatsapp_config", 25);
+        bridgeService = new WhatsAppBridgeService(firestore, wahaService, "whatsapp_config", 25, 5_000);
         bridgeService.waitForQrTimeoutMs = 0L;
         bridgeService.waitPollIntervalMs = 0L;
     }
@@ -107,5 +107,17 @@ class WhatsAppBridgeServiceTest {
         verify(wahaService).terminarSessao();
         assertEquals("OK", bridgeService.getLastCommandStatus());
         assertTrue(WhatsAppBridgeService.isCommandExpired(Instant.now().minusSeconds(400), Instant.now()));
+    }
+
+    @Test
+    void naoExecutaComandoSeEstadoRunningNaoForPersistido() {
+        when(statusDoc.set(anyMap())).thenReturn(
+                ApiFutures.immediateFailedFuture(new IllegalStateException("Firestore indisponível"))
+        );
+
+        bridgeService.processarComando("req-unpersisted", "SEND_TEST_MESSAGE", "", Instant.now());
+
+        verify(wahaService, never()).enviarMensagemDeTeste();
+        assertEquals("ERROR", bridgeService.getLastCommandStatus());
     }
 }

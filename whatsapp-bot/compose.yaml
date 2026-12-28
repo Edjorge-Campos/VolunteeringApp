@@ -1,4 +1,19 @@
 services:
+  database:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: volunteering_bot
+      POSTGRES_USER: bot
+      POSTGRES_PASSWORD: ${BOT_DATABASE_PASSWORD:?Defina BOT_DATABASE_PASSWORD no ficheiro .env}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bot -d volunteering_bot"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    volumes:
+      - bot_database:/var/lib/postgresql/data
+
   waha:
     image: devlikeapro/waha:gows
     container_name: waha
@@ -19,12 +34,13 @@ services:
 
   bot:
     build: .
-    container_name: whatsapp-bot
     restart: unless-stopped
+    stop_grace_period: 30s
     depends_on:
-      - waha
-    ports:
-      - "127.0.0.1:8080:8080"
+      waha:
+        condition: service_started
+      database:
+        condition: service_healthy
     environment:
       TZ: Europe/Lisbon
       WAHA_BASE_URL: http://waha:3000
@@ -35,10 +51,16 @@ services:
       BIRTHDAYS_SOURCE: ${BIRTHDAYS_SOURCE:-firestore}
       FIREBASE_ENABLED: ${FIREBASE_ENABLED:-true}
       FIREBASE_CREDENTIALS_PATH: /app/firebase-service-account.json
+      SPRING_DATASOURCE_URL: jdbc:postgresql://database:5432/volunteering_bot
+      SPRING_DATASOURCE_USERNAME: bot
+      SPRING_DATASOURCE_PASSWORD: ${BOT_DATABASE_PASSWORD:?Defina BOT_DATABASE_PASSWORD no ficheiro .env}
+      APP_LEGACY_H2_MIGRATION_ENABLED: ${LEGACY_H2_MIGRATION_ENABLED:-false}
+      APP_LEGACY_H2_MIGRATION_URL: ${LEGACY_H2_URL:-jdbc:h2:file:/app/legacy-data/birthdays;ACCESS_MODE_DATA=r;IFEXISTS=TRUE}
     volumes:
       - ./firebase-service-account.json:/app/firebase-service-account.json:ro
-      - bot_data:/app/data
+      - bot_data:/app/legacy-data:ro
 
 volumes:
   waha_sessions:
+  bot_database:
   bot_data:

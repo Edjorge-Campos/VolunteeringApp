@@ -6,6 +6,7 @@ import com.google.cloud.firestore.DocumentSnapshot;
 import com.google.cloud.firestore.FieldValue;
 import com.google.cloud.firestore.Firestore;
 import com.google.cloud.firestore.ListenerRegistration;
+import com.google.cloud.firestore.Transaction;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -14,7 +15,6 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
@@ -26,9 +26,12 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.UUID;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 @Service
@@ -41,7 +44,9 @@ public class WhatsAppBridgeService {
     static final String DOC_STATUS = "status";
     static final String DOC_SETTINGS = "settings";
     static final String DOC_COMMAND = "command";
+    static final String DOC_BRIDGE_LEASE = "bridge_lease";
     static final long COMMAND_MAX_AGE_SECONDS = 300L;
+    private static final long BRIDGE_LEASE_SECONDS = 90L;
     private static final long GROUPS_REFRESH_INTERVAL_MS = 300_000L;
     private static final long AUTO_RECOVERY_COOLDOWN_MS = 60_000L;
     private static final long DEFAULT_WAIT_FOR_QR_TIMEOUT_MS = 15_000L;
@@ -51,8 +56,13 @@ public class WhatsAppBridgeService {
     private final WahaService wahaService;
     private final String configCollection;
     private final long heartbeatIntervalMs;
+    private final long syncIntervalMs;
     private final ExecutorService executor;
+    private final ScheduledExecutorService managementExecutor;
     private final AtomicBoolean syncQueued = new AtomicBoolean(false);
+    private final AtomicBoolean activationQueued = new AtomicBoolean(false);
+    private final AtomicBoolean ownershipLossQueued = new AtomicBoolean(false);
+    private final String instanceId = UUID.randomUUID().toString();
 
     long waitForQrTimeoutMs = DEFAULT_WAIT_FOR_QR_TIMEOUT_MS;
     long waitPollIntervalMs = DEFAULT_WAIT_POLL_INTERVAL_MS;
@@ -60,7 +70,7 @@ public class WhatsAppBridgeService {
     private ListenerRegistration settingsListener;
     private ListenerRegistration commandListener;
 
-    private boolean initialized = false;
+    private volatile boolean initialized = false;
     private long lastAutoRecoveryMillis = 0L;
     private String sessionState = "STARTING";
     private String connectedPhone = "";
@@ -83,14 +93,21 @@ public class WhatsAppBridgeService {
             Firestore firestore,
             WahaService wahaService,
             @Value("${app.firebase.config-collection:whatsapp_config}") String configCollection,
-            @Value("${app.waha.heartbeat-interval-seconds:25}") long heartbeatIntervalSeconds
+            @Value("${app.waha.heartbeat-interval-seconds:25}") long heartbeatIntervalSeconds,
+            @Value("${app.waha.sync-interval-ms:5000}") long syncIntervalMs
     ) {
         this.firestore = firestore;
         this.wahaService = wahaService;
         this.configCollection = configCollection;
         this.heartbeatIntervalMs = Math.max(5L, heartbeatIntervalSeconds) * 1000L;
+        this.syncIntervalMs = Math.max(1_000L, syncIntervalMs);
         this.executor = Executors.newSingleThreadExecutor(runnable -> {
             Thread thread = new Thread(runnable, "whatsapp-bridge");
+            thread.setDaemon(true);
+            return thread;
+        });
+        this.managementExecutor = Executors.newSingleThreadScheduledExecutor(runnable -> {
+            Thread thread = new Thread(runnable, "whatsapp-bridge-lease");
             thread.setDaemon(true);
             return thread;
         });
@@ -98,33 +115,72 @@ public class WhatsAppBridgeService {
 
     @EventListener(ApplicationReadyEvent.class)
     public void iniciar() {
-        executor.submit(() -> {
-            carregarEstadoInicial();
-            registarListeners();
-            initialized = true;
-            sincronizarEstado(true);
-        });
+        executor.submit(this::registarSettingsListener);
+        managementExecutor.scheduleWithFixedDelay(
+                this::gerirLeaseESincronizacao,
+                0L,
+                syncIntervalMs,
+                TimeUnit.MILLISECONDS
+        );
     }
 
     @PreDestroy
     public void parar() {
-        if (settingsListener != null) {
-            settingsListener.remove();
-        }
-        if (commandListener != null) {
-            commandListener.remove();
-        }
+        managementExecutor.shutdownNow();
         try {
-            publicarEstadoInterno(false, true);
-        } catch (RuntimeException exception) {
-            log.debug("Não foi possível marcar o bot como offline no encerramento.", exception);
+            managementExecutor.awaitTermination(5L, TimeUnit.SECONDS);
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
         }
         executor.shutdownNow();
+        removerCommandListener();
+        removerSettingsListener();
+        boolean bridgeStopped = false;
+        try {
+            bridgeStopped = executor.awaitTermination(25L, TimeUnit.SECONDS);
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+        }
+        removerCommandListener();
+        removerSettingsListener();
+        if (bridgeStopped) {
+            if (initialized) {
+                publicarEstadoInterno(false, true);
+            }
+            libertarLease();
+        } else {
+            log.warn("O bridge não terminou antes do timeout; o lease expira sem ser libertado.");
+        }
     }
 
-    @Scheduled(fixedDelayString = "${app.waha.sync-interval-ms:5000}")
-    public void agendarSincronizacao() {
-        if (!initialized || !syncQueued.compareAndSet(false, true)) {
+    private void gerirLeaseESincronizacao() {
+        if (initialized && !renovarLease()) {
+            if (ownershipLossQueued.compareAndSet(false, true)) {
+                executor.submit(() -> {
+                    try {
+                        perderOwnership();
+                    } finally {
+                        ownershipLossQueued.set(false);
+                    }
+                });
+            }
+            return;
+        }
+
+        if (!initialized) {
+            if (activationQueued.compareAndSet(false, true)) {
+                executor.submit(() -> {
+                    try {
+                        tentarAtivarBridge();
+                    } finally {
+                        activationQueued.set(false);
+                    }
+                });
+            }
+            return;
+        }
+
+        if (!syncQueued.compareAndSet(false, true)) {
             return;
         }
         executor.submit(() -> {
@@ -134,6 +190,95 @@ public class WhatsAppBridgeService {
                 syncQueued.set(false);
             }
         });
+    }
+
+    private void tentarAtivarBridge() {
+        if (initialized || !renovarLease()) {
+            return;
+        }
+        carregarEstadoInicial();
+        recuperarComandoInterrompido();
+        initialized = true;
+        try {
+            registarListeners();
+            sincronizarEstado(true);
+        } catch (RuntimeException exception) {
+            removerCommandListener();
+            initialized = false;
+            throw exception;
+        }
+    }
+
+    private void perderOwnership() {
+        removerCommandListener();
+        initialized = false;
+        log.warn("Lease do bridge WhatsApp perdida; esta instância deixou de processar comandos.");
+    }
+
+    private void removerCommandListener() {
+        if (commandListener != null) {
+            commandListener.remove();
+            commandListener = null;
+        }
+    }
+
+    private void removerSettingsListener() {
+        if (settingsListener != null) {
+            settingsListener.remove();
+            settingsListener = null;
+        }
+    }
+
+    private boolean renovarLease() {
+        try {
+            return firestore.runTransaction(transaction -> {
+                DocumentReference leaseRef = docRef(DOC_BRIDGE_LEASE);
+                DocumentSnapshot lease = transaction.get(leaseRef).get();
+                Timestamp leaseUntil = lease.getTimestamp("leaseUntil");
+                String ownerId = nonNull(lease.getString("ownerId"));
+                Instant now = Instant.now();
+                if (leaseUntil != null
+                        && leaseUntil.toDate().toInstant().isAfter(now)
+                        && !instanceId.equals(ownerId)) {
+                    return false;
+                }
+
+                Map<String, Object> payload = new HashMap<>();
+                payload.put("ownerId", instanceId);
+                payload.put("leaseUntil", Timestamp.ofTimeSecondsAndNanos(
+                        now.plusSeconds(BRIDGE_LEASE_SECONDS).getEpochSecond(),
+                        0
+                ));
+                payload.put("updatedAt", FieldValue.serverTimestamp());
+                transaction.set(leaseRef, payload);
+                return true;
+            }).get();
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            log.warn("Renovação do lease do bridge WhatsApp interrompida.", exception);
+            return false;
+        } catch (ExecutionException exception) {
+            log.warn("Não foi possível adquirir/renovar o lease do bridge WhatsApp.", exception.getCause());
+            return false;
+        }
+    }
+
+    private void libertarLease() {
+        try {
+            firestore.runTransaction(transaction -> {
+                DocumentReference leaseRef = docRef(DOC_BRIDGE_LEASE);
+                DocumentSnapshot lease = transaction.get(leaseRef).get();
+                if (instanceId.equals(lease.getString("ownerId"))) {
+                    transaction.delete(leaseRef);
+                }
+                return null;
+            }).get();
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            log.warn("Libertação do lease do bridge WhatsApp interrompida.", exception);
+        } catch (ExecutionException exception) {
+            log.warn("Não foi possível libertar o lease do bridge WhatsApp.", exception.getCause());
+        }
     }
 
     private void carregarEstadoInicial() {
@@ -156,6 +301,8 @@ public class WhatsAppBridgeService {
                 if (!savedCommandId.isBlank()) {
                     lastHandledCommandId = savedCommandId;
                 }
+                lastCommandStatus = nonNull(statusSnap.getString("lastCommandStatus"));
+                lastCommandMessage = nonNull(statusSnap.getString("lastCommandMessage"));
             }
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
@@ -165,16 +312,21 @@ public class WhatsAppBridgeService {
         }
     }
 
-    private void registarListeners() {
-        settingsListener = docRef(DOC_SETTINGS).addSnapshotListener((snapshot, error) -> {
-            if (error != null || snapshot == null || !snapshot.exists()) {
-                return;
-            }
-            executor.submit(() -> aplicarSettings(snapshot, true));
-        });
+    private void recuperarComandoInterrompido() {
+        if ("RUNNING".equals(lastCommandStatus)) {
+            lastCommandStatus = "ERROR";
+            lastCommandMessage =
+                    "O bot reiniciou durante este pedido. O resultado pode ser incerto; confirme antes de repetir.";
+            log.warn(
+                    "Comando WhatsApp {} ficou interrompido; não será repetido automaticamente.",
+                    lastHandledCommandId
+            );
+        }
+    }
 
+    private void registarListeners() {
         commandListener = docRef(DOC_COMMAND).addSnapshotListener((snapshot, error) -> {
-            if (error != null || snapshot == null || !snapshot.exists()) {
+            if (error != null || snapshot == null || !snapshot.exists() || !initialized) {
                 return;
             }
             String requestId = nonNull(snapshot.getString("requestId"));
@@ -183,7 +335,23 @@ public class WhatsAppBridgeService {
             Timestamp requestedAtTs = snapshot.getTimestamp("requestedAt");
             Instant requestedAt = requestedAtTs == null ? null : requestedAtTs.toDate().toInstant();
 
-            executor.submit(() -> processarComando(requestId, action, phoneNumber, requestedAt));
+            executor.submit(() -> {
+                if (initialized) {
+                    processarComando(requestId, action, phoneNumber, requestedAt);
+                }
+            });
+        });
+    }
+
+    private void registarSettingsListener() {
+        if (settingsListener != null) {
+            return;
+        }
+        settingsListener = docRef(DOC_SETTINGS).addSnapshotListener((snapshot, error) -> {
+            if (error != null || snapshot == null || !snapshot.exists()) {
+                return;
+            }
+            executor.submit(() -> aplicarSettings(snapshot, true));
         });
     }
 
@@ -195,7 +363,7 @@ public class WhatsAppBridgeService {
         wahaService.setActiveGroupId(newGroupId);
         selectedGroupName = newGroupName;
 
-        if (!refreshAndPublish) {
+        if (!refreshAndPublish || !initialized) {
             return;
         }
 
@@ -289,7 +457,12 @@ public class WhatsAppBridgeService {
         lastHandledCommandId = trimmedId;
         lastCommandStatus = "RUNNING";
         lastCommandMessage = "A processar pedido…";
-        publicarEstadoInterno(true, true);
+        if (!publicarEstadoInterno(true, true)) {
+            lastCommandStatus = "ERROR";
+            lastCommandMessage = "Não foi possível registar o pedido. Não foi executado; tente novamente.";
+            log.warn("Comando WhatsApp {} não executado porque o estado RUNNING não foi persistido.", trimmedId);
+            return;
+        }
 
         String normalizedAction = action == null ? "" : action.trim().toUpperCase(Locale.ROOT);
         try {
@@ -485,7 +658,7 @@ public class WhatsAppBridgeService {
         }
     }
 
-    private void publicarEstadoInterno(boolean botOnline, boolean force) {
+    private boolean publicarEstadoInterno(boolean botOnline, boolean force) {
         String activeGroupId = nonNull(wahaService.getGroupId());
         List<Map<String, Object>> serializedGroups = new ArrayList<>(groups.size());
         for (WahaService.WhatsAppGroup group : groups) {
@@ -523,7 +696,7 @@ public class WhatsAppBridgeService {
         String signature = payload.toString();
         long now = System.currentTimeMillis();
         if (!force && signature.equals(lastPublishedSignature) && (now - lastPublishMillis) < heartbeatIntervalMs) {
-            return;
+            return true;
         }
 
         payload.put("lastHeartbeat", FieldValue.serverTimestamp());
@@ -533,11 +706,14 @@ public class WhatsAppBridgeService {
             docRef(DOC_STATUS).set(payload).get();
             lastPublishedSignature = signature;
             lastPublishMillis = now;
+            return true;
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
             log.warn("Publicação de estado em whatsapp_config/status interrompida.", exception);
+            return false;
         } catch (ExecutionException exception) {
             log.warn("Não foi possível publicar estado em whatsapp_config/status.", exception.getCause());
+            return false;
         }
     }
 

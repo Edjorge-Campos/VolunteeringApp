@@ -52,7 +52,7 @@ public class WebhookController {
     }
 
     @PostMapping
-    public synchronized Map<String, String> receber(
+    public Map<String, String> receber(
             @RequestHeader(value = "X-Waha-Webhook-Secret", required = false) String receivedSecret,
             @RequestBody Map<String, Object> event
     ) {
@@ -93,12 +93,17 @@ public class WebhookController {
             return Map.of("status", "ignored");
         }
 
-        if (mensagemProcessadaService.jaFoiProcessada(messageId)) {
+        if (!mensagemProcessadaService.tentarReclamar(messageId)) {
             return Map.of("status", "duplicate");
         }
 
-        processarComando(messageBody.trim());
-        mensagemProcessadaService.marcarProcessada(messageId);
+        try {
+            processarComando(messageBody.trim());
+            mensagemProcessadaService.concluir(messageId, "PROCESSED");
+        } catch (RuntimeException exception) {
+            mensagemProcessadaService.concluir(messageId, "AMBIGUOUS");
+            throw exception;
+        }
         return Map.of("status", "processed");
     }
 

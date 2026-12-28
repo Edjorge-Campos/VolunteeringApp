@@ -13,6 +13,8 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Set;
@@ -28,6 +30,7 @@ public class BirthdayScheduler {
     private final WahaService wahaService;
     private final ZoneId zoneId;
     private final String birthdaySource;
+    private final LocalTime retryStartTime;
 
     public BirthdayScheduler(
             AniversarianteService aniversarianteService,
@@ -35,7 +38,8 @@ public class BirthdayScheduler {
             ExecucaoAniversarioService execucaoService,
             WahaService wahaService,
             @Value("${app.time-zone:Europe/Lisbon}") String timeZone,
-            @Value("${app.birthdays.source:firestore}") String birthdaySource
+            @Value("${app.birthdays.source:firestore}") String birthdaySource,
+            @Value("${app.birthday.retry-start-time:08:00}") String retryStartTime
     ) {
         this.aniversarianteService = aniversarianteService;
         this.firestoreBirthdayServiceProvider = firestoreBirthdayServiceProvider;
@@ -43,17 +47,30 @@ public class BirthdayScheduler {
         this.wahaService = wahaService;
         this.zoneId = ZoneId.of(timeZone);
         this.birthdaySource = birthdaySource;
+        this.retryStartTime = LocalTime.parse(retryStartTime);
     }
 
     @Scheduled(cron = "${app.birthday.cron:0 0 8 * * *}", zone = "${app.time-zone:Europe/Lisbon}")
     public void verificarAniversarios() {
-        LocalDate hoje = LocalDate.now(zoneId);
+        executarAniversarios(LocalDate.now(zoneId));
+    }
+
+    @Scheduled(fixedDelayString = "${app.birthday.retry-check-interval-ms:60000}")
+    public void recuperarExecucaoDiaria() {
+        LocalDateTime agora = LocalDateTime.now(zoneId);
+        if (!agora.toLocalTime().isBefore(retryStartTime)) {
+            executarAniversarios(agora.toLocalDate());
+        }
+    }
+
+    private void executarAniversarios(LocalDate hoje) {
         if (!execucaoService.tentarReclamarData(hoje)) {
             log.info("A verificação de aniversários de {} já foi iniciada.", hoje);
             return;
         }
 
         FirestoreBirthdayService firestoreService = firestoreBirthdayServiceProvider.getIfAvailable();
+        boolean envioIniciado = false;
 
         try {
             List<Aniversariante> aniversariantes = carregarAniversariantes(hoje, firestoreService);
@@ -80,6 +97,8 @@ public class BirthdayScheduler {
                 return;
             }
 
+            execucaoService.marcarEnvioIniciado(hoje);
+            envioIniciado = true;
             wahaService.enviarMensagem(mensagem.text(), mensagem.mentions());
             execucaoService.concluir(hoje, "ENVIADO", null);
             if (firestoreService != null) {
@@ -88,9 +107,10 @@ public class BirthdayScheduler {
             log.info("Mensagem de aniversário enviada para {} participante(s).", mensagem.mentions().size());
         } catch (RuntimeException exception) {
             String erro = truncate(exception.getMessage());
-            execucaoService.concluir(hoje, "FALHOU", erro);
+            String estado = envioIniciado ? "RESULTADO_AMBIGUO" : "FALHOU";
+            execucaoService.concluir(hoje, estado, erro);
             if (firestoreService != null) {
-                firestoreService.registarLogExecucao(hoje, "FALHOU", 0, erro);
+                firestoreService.registarLogExecucao(hoje, estado, 0, erro);
             }
             log.error("Falha na verificação diária de aniversários para {}.", hoje, exception);
             throw exception;

@@ -21,12 +21,16 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
+import java.util.concurrent.TimeUnit;
 
 @Service
 public class WahaService {
 
     private static final int MAX_GROUPS = 100;
     private static final int MAX_MEMBERS = 200;
+    private static final long MAX_BIRTHDAY_LID_RESOLUTION_NANOS = TimeUnit.SECONDS.toNanos(60);
 
     private static final ParameterizedTypeReference<List<Map<String, Object>>> LIST_OF_MAPS_TYPE =
             new ParameterizedTypeReference<>() {
@@ -39,6 +43,7 @@ public class WahaService {
     private final String session;
     private final String defaultGroupId;
     private volatile String activeGroupId;
+    private final ConcurrentMap<String, CachedPhoneMapping> resolvedLidCache = new ConcurrentHashMap<>();
 
     public WahaService(
             @Value("${app.waha.base-url}") String baseUrl,
@@ -65,11 +70,15 @@ public class WahaService {
     }
 
     public void setActiveGroupId(String groupId) {
+        String previousGroupId = this.activeGroupId;
         if (groupId == null || groupId.isBlank()) {
             this.activeGroupId = this.defaultGroupId;
-            return;
+        } else {
+            this.activeGroupId = groupId.trim();
         }
-        this.activeGroupId = groupId.trim();
+        if (!Objects.equals(previousGroupId, this.activeGroupId)) {
+            resolvedLidCache.clear();
+        }
     }
 
     private String requireActiveGroupId() {
@@ -372,8 +381,14 @@ public class WahaService {
             Set<String> participantes
     ) {
         Map<String, String> resolvedPhoneCache = new java.util.HashMap<>();
+        long resolutionDeadline = System.nanoTime() + MAX_BIRTHDAY_LID_RESOLUTION_NANOS;
         List<Aniversariante> membrosAtuais = aniversariantes.stream()
-                .filter(aniversariante -> pertenceAoGrupo(aniversariante.getWhatsappId(), participantes, resolvedPhoneCache))
+                .filter(aniversariante -> pertenceAoGrupo(
+                        aniversariante.getWhatsappId(),
+                        participantes,
+                        resolvedPhoneCache,
+                        resolutionDeadline
+                ))
                 .toList();
 
         if (membrosAtuais.isEmpty()) {
@@ -402,7 +417,8 @@ public class WahaService {
     private boolean pertenceAoGrupo(
             String whatsappId,
             Set<String> participantes,
-            Map<String, String> resolvedPhoneCache
+            Map<String, String> resolvedPhoneCache,
+            long resolutionDeadline
     ) {
         if (whatsappId == null || whatsappId.isBlank()) {
             return false;
@@ -419,13 +435,23 @@ public class WahaService {
         }
 
         for (String participantId : participantes) {
+            if (System.nanoTime() >= resolutionDeadline) {
+                throw new IllegalStateException(
+                        "A resolução dos participantes WhatsApp excedeu o limite de tempo; tente novamente."
+                );
+            }
             if (!participantId.endsWith("@lid")) {
                 continue;
             }
             String resolved = resolvedPhoneCache.computeIfAbsent(participantId, lid -> {
                 try {
-                    return normalizarIdBasico(resolverIdDeMencao(lid));
+                    return normalizarIdBasico(resolverIdDeMencao(lid, resolutionDeadline));
                 } catch (RuntimeException ignored) {
+                    if (System.nanoTime() >= resolutionDeadline) {
+                        throw new IllegalStateException(
+                                "A resolução dos participantes WhatsApp excedeu o limite de tempo; tente novamente."
+                        );
+                    }
                     return "";
                 }
             });
@@ -443,10 +469,28 @@ public class WahaService {
     }
 
     private String resolverIdDeMencao(String whatsappId) {
+        return resolverIdDeMencao(whatsappId, Long.MAX_VALUE);
+    }
+
+    private String resolverIdDeMencao(String whatsappId, long deadlineNanos) {
         if (!whatsappId.endsWith("@lid")) {
             return whatsappId.endsWith("@s.whatsapp.net")
                     ? whatsappId.replace("@s.whatsapp.net", "@c.us")
                     : whatsappId;
+        }
+
+        CachedPhoneMapping cached = resolvedLidCache.get(whatsappId);
+        long now = System.currentTimeMillis();
+        if (cached != null && cached.expiresAtMillis() > now) {
+            return cached.phoneId();
+        }
+        if (cached != null) {
+            resolvedLidCache.remove(whatsappId, cached);
+        }
+        if (System.nanoTime() >= deadlineNanos) {
+            throw new IllegalStateException(
+                    "A resolução dos participantes WhatsApp excedeu o limite de tempo; tente novamente."
+            );
         }
 
         Map<String, Object> response = restClient.get()
@@ -462,6 +506,10 @@ public class WahaService {
                             " para um número de telefone; confirme o mapeamento em GET /api/" +
                             session + "/lids."
             );
+        }
+        resolvedLidCache.put(whatsappId, new CachedPhoneMapping(phoneId, now + 3_600_000L));
+        if (resolvedLidCache.size() > 10_000) {
+            resolvedLidCache.entrySet().removeIf(entry -> entry.getValue().expiresAtMillis() <= now);
         }
         return phoneId;
     }
@@ -621,5 +669,8 @@ public class WahaService {
     }
 
     public record GroupMember(String whatsappId, String displayName, String phone) {
+    }
+
+    private record CachedPhoneMapping(String phoneId, long expiresAtMillis) {
     }
 }

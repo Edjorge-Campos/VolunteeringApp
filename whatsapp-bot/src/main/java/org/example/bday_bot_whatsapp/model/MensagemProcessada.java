@@ -18,11 +18,20 @@ public class MensagemProcessada {
     @Column(name = "processada_em", nullable = false)
     private Instant processadaEm;
 
+    @Column(name = "estado", nullable = false, columnDefinition = "varchar(20) default 'PROCESSING'")
+    private String estado;
+
     protected MensagemProcessada() {
     }
 
     public MensagemProcessada(String mensagemId, Instant processadaEm) {
         this.mensagemId = mensagemId;
         this.processadaEm = processadaEm;
+        this.estado = "PROCESSING";
+    }
+
+    public void concluir(String estado) {
+        this.estado = estado;
+        this.processadaEm = Instant.now();
     }
 }

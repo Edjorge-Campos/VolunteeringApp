@@ -37,11 +37,13 @@ if [ ! -f ".env" ]; then
     API_KEY="$(generate_secret)"
     DASH_PASS="$(generate_secret)"
     HOOK_SECRET="$(generate_secret)"
+    DB_PASS="$(generate_secret)"
     cat > .env <<EOF
 WAHA_API_KEY=${API_KEY}
 WAHA_DASHBOARD_USERNAME=admin
 WAHA_DASHBOARD_PASSWORD=${DASH_PASS}
 WAHA_WEBHOOK_SECRET=${HOOK_SECRET}
+BOT_DATABASE_PASSWORD=${DB_PASS}
 WAHA_GROUP_ID=
 BIRTHDAYS_SOURCE=firestore
 FIREBASE_ENABLED=true
@@ -49,6 +51,11 @@ FIREBASE_CREDENTIALS_PATH=./firebase-service-account.json
 EOF
     chmod 600 .env
 fi
+
+if ! grep -q '^BOT_DATABASE_PASSWORD=' .env; then
+    printf 'BOT_DATABASE_PASSWORD=%s\n' "$(generate_secret)" >> .env
+fi
+chmod 600 .env
 
 echo "A iniciar o serviço de WhatsApp (WAHA + Bot)..."
 docker compose up -d --build
