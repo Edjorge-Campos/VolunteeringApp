@@ -26,11 +26,6 @@ import com.example.primeiraapp.ui.common.SystemBarInsetsHelper;
 import com.example.primeiraapp.ui.home.HomePage;
 import com.example.primeiraapp.util.AppLogger;
 
-/**
- * Classe base abstrata rasa para todas as Activities da aplicação.
- * Impõe guarda centralizada de sessão de administrador em todos os ecrãs internos,
- * além de gerir insets do sistema, feedback seguro e navegação.
- */
 public abstract class BaseActivity extends AppCompatActivity {
 
     protected final AuthRepository authRepository = new FirebaseAuthRepository();
@@ -66,7 +61,6 @@ public abstract class BaseActivity extends AppCompatActivity {
         ResultCallback<AuthenticatedUser> callback = new ResultCallback<AuthenticatedUser>() {
             @Override
             public void onSuccess(AuthenticatedUser user) {
-                // A sessão foi validada com o nível de acesso requerido pelo ecrã.
             }
 
             @Override

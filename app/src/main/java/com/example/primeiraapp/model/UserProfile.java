@@ -6,9 +6,6 @@ import com.example.primeiraapp.util.DateFormatUtils;
 
 import java.util.Objects;
 
-/**
- * Modelo de domínio imutável do perfil do voluntário na coleção {@code Users}.
- */
 public final class UserProfile {
     private final String userId;
     private final String email;

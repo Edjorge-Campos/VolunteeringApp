@@ -20,10 +20,6 @@ import com.example.primeiraapp.util.DimensionUtils;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 
-/**
- * Componente responsável pela construção visual dos cartões de aniversário,
- * isolando o código de UI programático da lógica do ecrã {@link BirthdaysPage}.
- */
 public final class BirthdayCardBinder {
 
     public interface BirthdayActionListener {

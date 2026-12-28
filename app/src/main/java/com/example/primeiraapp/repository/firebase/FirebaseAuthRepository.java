@@ -14,9 +14,6 @@ import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.FirebaseFirestoreException;
 
-/**
- * Implementação de {@link AuthRepository} suportada pelo Firebase Authentication e Cloud Firestore.
- */
 public class FirebaseAuthRepository implements AuthRepository {
 
     public static final String ADMIN_ONLY_ACCESS_MESSAGE =
@@ -96,7 +93,6 @@ public class FirebaseAuthRepository implements AuthRepository {
 
     @Override
     public void createUser(String email, String password, ResultCallback<AuthenticatedUser> callback) {
-        // As contas de voluntários continuam a ser criadas por um administrador na Firebase.
         callback.onError(new AuthException(REGISTRATION_DISABLED_MESSAGE));
     }
 

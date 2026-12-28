@@ -3,10 +3,6 @@ package com.example.primeiraapp.ui.common;
 import android.text.Editable;
 import android.text.TextWatcher;
 
-/**
- * Interface funcional que simplifica {@link TextWatcher}, evitando métodos vazios repetidos
- * nos formulários de autenticação e registo.
- */
 @FunctionalInterface
 public interface SimpleTextWatcher extends TextWatcher {
 

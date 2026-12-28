@@ -11,11 +11,7 @@ import com.google.firebase.firestore.PropertyName;
 
 import java.util.Objects;
 
-/**
- * Modelo de domínio de um turno recorrente na coleção {@code turnos}.
- * Preserva integralmente o contrato de serialização automática do Firestore
- * ({@code DiaDaSemana}, {@code Inicio}, {@code Status}).
- */
+// Field names match the existing Firestore 'turnos' documents (DiaDaSemana, Inicio, Status).
 public class Shift implements Comparable<Shift> {
 
     @PropertyName("DiaDaSemana")

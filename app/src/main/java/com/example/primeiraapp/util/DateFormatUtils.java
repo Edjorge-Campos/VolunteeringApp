@@ -4,9 +4,6 @@ import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Locale;
 
-/**
- * Utilitário centralizado para formatação consistente de datas na localização portuguesa.
- */
 public final class DateFormatUtils {
 
     public static final Locale PT_PT = Locale.forLanguageTag("pt-PT");

@@ -2,10 +2,6 @@ package com.example.primeiraapp.util;
 
 import android.util.Log;
 
-/**
- * Logger defensivo centralizado: evita expor stacktraces ou identificadores internos
- * no Logcat em builds de produção e permanece seguro em testes unitários JVM.
- */
 public final class AppLogger {
 
     private static volatile boolean debugLoggingEnabled = false;
@@ -24,7 +20,7 @@ public final class AppLogger {
         try {
             Log.w(tag, message, error);
         } catch (RuntimeException ignored) {
-            // Ignorado em ambiente JVM de testes unitários sem mocks Android.
+            // android.util.Log throws in plain unit tests
         }
     }
 
@@ -35,7 +31,7 @@ public final class AppLogger {
         try {
             Log.e(tag, message, error);
         } catch (RuntimeException ignored) {
-            // Ignorado em ambiente JVM de testes unitários sem mocks Android.
+            // android.util.Log throws in plain unit tests
         }
     }
 }

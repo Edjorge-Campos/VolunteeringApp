@@ -7,9 +7,6 @@ import com.example.primeiraapp.model.enums.Weekday;
 import java.util.List;
 import java.util.Set;
 
-/**
- * Contrato de acesso a turnos e gestão de inscrições de voluntários.
- */
 public interface ShiftRepository {
 
     void getOpenShiftsByWeekday(Weekday weekday, ResultCallback<List<Shift>> callback);

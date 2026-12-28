@@ -2,9 +2,6 @@ package com.example.primeiraapp.model;
 
 import java.util.Objects;
 
-/**
- * Grupo WhatsApp disponível para envio automático de parabéns.
- */
 public final class WhatsAppGroup {
 
     private final String id;

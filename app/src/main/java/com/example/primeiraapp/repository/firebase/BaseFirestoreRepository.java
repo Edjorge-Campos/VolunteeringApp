@@ -12,11 +12,6 @@ import com.google.firebase.firestore.QuerySnapshot;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Classe base abstrata rasa para repositórios Cloud Firestore.
- * Obtém a instância ativa via {@link FirestoreClientProvider} para suportar limpeza de cache
- * em memória no logout sem referências terminadas inválidas.
- */
 public abstract class BaseFirestoreRepository {
 
     protected interface DocumentIdAssigner<T> {

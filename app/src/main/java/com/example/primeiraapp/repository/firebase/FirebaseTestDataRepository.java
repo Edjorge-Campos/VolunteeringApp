@@ -21,9 +21,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
-/**
- * Guarda cenários temporários numa coleção isolada que o whatsapp-bot não consulta.
- */
+// Stores temporary test records in test_data so whatsapp-bot never picks them up.
 public final class FirebaseTestDataRepository extends BaseFirestoreRepository
         implements TestDataRepository {
 

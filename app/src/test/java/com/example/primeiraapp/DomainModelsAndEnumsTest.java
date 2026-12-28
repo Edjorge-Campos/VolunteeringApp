@@ -24,7 +24,7 @@ import static org.junit.Assert.assertTrue;
 public class DomainModelsAndEnumsTest {
 
     @Test
-    public void shiftStatusMapeiaValoresDoFirestoreComSeguranca() {
+    public void shiftStatusMapping() {
         assertEquals(ShiftStatus.OPEN, ShiftStatus.fromFirestoreValue("open"));
         assertEquals(ShiftStatus.OPEN, ShiftStatus.fromFirestoreValue(" OPEN "));
         assertEquals(ShiftStatus.CANCELLED, ShiftStatus.fromFirestoreValue("cancelled"));
@@ -33,7 +33,7 @@ public class DomainModelsAndEnumsTest {
     }
 
     @Test
-    public void weekdayConverteEntreFirestoreCalendarEGrelha() {
+    public void weekdayConversions() {
         assertEquals(Weekday.MONDAY, Weekday.fromFirestoreValue(1));
         assertEquals(Weekday.SUNDAY, Weekday.fromFirestoreValue(7));
         assertNull(Weekday.fromFirestoreValue(0));
@@ -48,14 +48,14 @@ public class DomainModelsAndEnumsTest {
     }
 
     @Test
-    public void userRoleInterpretaCustomClaimAdmin() {
+    public void adminRoleFromClaims() {
         assertEquals(UserRole.VOLUNTEER, UserRole.fromClaims(null));
         assertEquals(UserRole.VOLUNTEER, UserRole.fromClaims(Collections.singletonMap("admin", false)));
         assertEquals(UserRole.ADMIN, UserRole.fromClaims(Collections.singletonMap("admin", true)));
     }
 
     @Test
-    public void shiftResolveEstadosDeInscricaoEOrdenacao() {
+    public void shiftEnrollmentAndSorting() {
         Shift morning = new Shift("s2", Weekday.SUNDAY, "08:00", ShiftStatus.OPEN);
         Shift afternoon = new Shift("s1", Weekday.SUNDAY, "14:00", ShiftStatus.OPEN);
         Shift closed = new Shift("s3", Weekday.SUNDAY, "18:00", ShiftStatus.CLOSED);
@@ -77,7 +77,7 @@ public class DomainModelsAndEnumsTest {
     }
 
     @Test
-    public void weeklyAvailabilitySuportaGrelhaETextoLegado() {
+    public void weeklyAvailabilityGridAndLegacy() {
         WeeklyAvailability legacy = WeeklyAvailability.fromRaw("Segunda-feira");
         assertTrue(legacy.isDefined());
         assertEquals("Segunda-feira", legacy.formatBadgeSummary("Por definir"));
@@ -94,7 +94,7 @@ public class DomainModelsAndEnumsTest {
     }
 
     @Test
-    public void birthdayEncapsulaPermissoesEOrdenacaoNatural() {
+    public void birthdayPermissionsAndOrder() {
         Birthday may = new Birthday("b1", "Carlos", "910000000", "351910000000@c.us", 10, 5, true, "owner-1");
         Birthday jan = new Birthday("b2", "Ana", "", "351920000000@c.us", 2, 1, false, "owner-2");
 
@@ -110,7 +110,7 @@ public class DomainModelsAndEnumsTest {
     }
 
     @Test
-    public void userProfileResolveNomeEfetivoEFallbackDeEmail() {
+    public void userProfileDisplayNameFallback() {
         UserProfile withEmailOnly = new UserProfile("u1", "joao.silva@example.com", "", "");
         assertEquals("joao.silva@example.com", withEmailOnly.getEffectiveDisplayName("Utilizador"));
         assertEquals("Joao silva", UserProfile.extractFallbackName(null, "joao.silva@example.com"));

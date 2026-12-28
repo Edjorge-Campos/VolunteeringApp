@@ -4,9 +4,6 @@ import androidx.annotation.Nullable;
 
 import java.util.Map;
 
-/**
- * Papel de autorização do utilizador autenticado, resolvido a partir das custom claims do Firebase.
- */
 public enum UserRole {
     VOLUNTEER(false),
     ADMIN(true);

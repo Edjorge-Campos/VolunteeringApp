@@ -1,9 +1,5 @@
 package com.example.primeiraapp.repository.firebase;
 
-/**
- * Constantes centralizadas do esquema de coleções e campos no Cloud Firestore,
- * alinhadas com {@code firestore.rules}.
- */
 public final class FirestoreSchema {
 
     private FirestoreSchema() {

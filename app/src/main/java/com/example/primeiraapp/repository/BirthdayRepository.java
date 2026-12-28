@@ -5,9 +5,6 @@ import com.example.primeiraapp.model.Birthday;
 
 import java.util.List;
 
-/**
- * Contrato de persistência para a gestão de aniversários da equipa.
- */
 public interface BirthdayRepository {
 
     void getAllBirthdays(ResultCallback<List<Birthday>> callback);

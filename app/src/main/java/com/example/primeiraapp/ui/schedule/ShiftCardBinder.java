@@ -23,10 +23,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 
-/**
- * Componente dedicado à criação e preenchimento visual dos cartões de turno ({@code item_shift_card.xml}),
- * separando a apresentação de itens da orquestração do ecrã {@link SchedulePage}.
- */
 public final class ShiftCardBinder {
 
     public interface ShiftActionListener {

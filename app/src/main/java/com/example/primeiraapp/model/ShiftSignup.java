@@ -5,9 +5,6 @@ import com.google.firebase.firestore.PropertyName;
 
 import java.util.Objects;
 
-/**
- * Representa uma inscrição de voluntário num turno em {@code turnos/{shiftId}/signups/{uid}}.
- */
 public class ShiftSignup {
 
     @PropertyName("userId")

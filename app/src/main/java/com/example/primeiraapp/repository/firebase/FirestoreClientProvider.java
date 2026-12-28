@@ -6,11 +6,7 @@ import com.google.firebase.firestore.FirebaseFirestoreSettings;
 import com.google.firebase.firestore.MemoryCacheSettings;
 import com.google.firebase.firestore.MemoryLruGcSettings;
 
-/**
- * Gestor seguro da instância {@link FirebaseFirestore}.
- * Configura cache apenas em memória (evitando persistir PII em SQLite não encriptado no disco)
- * e permite limpeza completa de sessão no logout sem deixar instâncias terminadas inválidas.
- */
+// Uses an in-memory cache so we can drop cached data cleanly on sign-out.
 public final class FirestoreClientProvider {
 
     private static final String TAG = "FirestoreClientProvider";

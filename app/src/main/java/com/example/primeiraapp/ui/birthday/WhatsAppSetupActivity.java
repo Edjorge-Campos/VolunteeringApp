@@ -35,11 +35,6 @@ import com.google.android.material.card.MaterialCardView;
 
 import java.util.List;
 
-/**
- * Ecrã guiado para administradores pouco técnicos ligarem a conta WhatsApp
- * (por código de emparelhamento de 8 dígitos ou QR Code), escolherem o grupo
- * de voluntários e testarem o envio automático sem tocar em terminal nem ficheiros.
- */
 public class WhatsAppSetupActivity extends BaseActivity {
 
     private static final long HEARTBEAT_TICK_MS = 15_000L;

@@ -1,40 +1,30 @@
-# Firebase Setup & Shift Access
+# Firebase Setup & Shifts
 
-This project intentionally excludes `app/google-services.json`, Firebase service-account keys, `.env` files, and any other credentials (enforced via `.gitignore`, `scripts/git-hooks/pre-commit`, and CI secret scanning).
+`app/google-services.json`, service-account keys, and `.env` files are kept out of Git (`.gitignore`, the pre-commit hook, and the CI check).
 
-## Volunteer and Admin Access
+## Accounts and admin access
 
-Any Firebase Authentication account can sign in, view shifts, and create or cancel its own
-recurring signup. Public account creation remains disabled; create volunteer accounts in
-**Firebase Console > Authentication > Users**. Users can read their own profile and signup.
-Only admins can manage shifts, see all real signups, open the full roster, and use the test
-lab. Test-lab signups stay in `test_data` and appear in the admin roster with a `(teste)` label;
-they are not real volunteer assignments.
+Any signed-in Firebase Auth user can view shifts and sign up or cancel their own recurring spot. Public sign-up is turned off in Firebase (**Authentication > Settings > User actions**), so volunteer accounts are created in **Authentication > Users**.
 
-In **Firebase Console > Authentication > Settings > User actions**, keep **Enable create
-(sign-up)** disabled so external users cannot self-register. Authorize administrator accounts
-using **either** method below:
- - **Recommended (No CLI script required — Cloud Firestore Database):**
-   Create a document in the `admins` collection with Document ID equal to the **User UID**:
+Admins can manage shifts, see everyone signed up on a shift, manage birthdays/WhatsApp, and use the debug Test Lab. To mark an account as admin, either:
+
+1. Create a document in `admins/{uid}` in Firestore:
    ```json
    {
      "email": "admin@example.org",
      "ativo": true
    }
    ```
-   *(Clients can only read their own `admins/{uid}` document; `allow write: if false` ensures only the Firebase Console or Admin SDK can manage admins.)*
- - **Alternative (Firebase Admin SDK Custom Claim):**
-   Assign custom claim `{ "admin": true }` to the target UID from a trusted server environment.
+2. Or set the `{ "admin": true }` custom claim with the Firebase Admin SDK.
 
-Deploy updated Firestore rules after changing access policies:
+After editing rules, deploy them with:
 ```bash
 firebase deploy --only firestore:rules
 ```
 
-## Shift Document Schema
+## Firestore format
 
-Documents in `turnos/{shiftId}`:
-
+Shift documents in `turnos/{shiftId}`:
 ```json
 {
   "DiaDaSemana": 1,
@@ -42,24 +32,15 @@ Documents in `turnos/{shiftId}`:
   "Status": "open"
 }
 ```
+`DiaDaSemana` goes from `1` (Monday) to `7` (Sunday), `Inicio` is `HH:mm`, and `Status` is `"open"`, `"closed"`, or `"cancelled"`.
 
-- `DiaDaSemana`: integer `1` (Monday) to `7` (Sunday).
-- `Inicio`: `HH:mm`.
-- `Status`: `"open"`, `"closed"`, or `"cancelled"`.
-
-Signup documents at `turnos/{shiftId}/signups/{authUid}` are written atomically via Firestore transactions:
-
+Sign-ups live under `turnos/{shiftId}/signups/{authUid}` and are created/removed inside a transaction:
 ```json
 {
   "userId": "the-auth-uid",
   "shiftId": "the-shift-document-id",
-  "displayName": "The volunteer's display name",
-  "createdAt": "Firestore server timestamp"
+  "displayName": "Volunteer name",
+  "createdAt": "server timestamp"
 }
 ```
-
-Each signup is a persistent assignment to the recurring weekday shift; it remains active for
-future weeks until the volunteer cancels it. The display name is stored on the signup so the
-admin roster can show participants without granting access to full user profiles. Signup
-documents created before this field was added remain readable and are shown with a shortened
-user ID when no name is available.
+Sign-ups repeat weekly until cancelled. `displayName` is copied onto the sign-up document so the roster doesn't need read access to other users' `Users/{uid}` profiles.

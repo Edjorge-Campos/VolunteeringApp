@@ -7,10 +7,6 @@ import com.example.primeiraapp.model.enums.UserRole;
 
 import java.util.Objects;
 
-/**
- * Representação de domínio imutável do utilizador autenticado, desacoplando
- * as camadas de domínio e UI do SDK {@code FirebaseUser}.
- */
 public final class AuthenticatedUser {
     private final String uid;
     private final String email;

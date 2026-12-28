@@ -24,10 +24,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/**
- * Implementação Firestore de {@link WhatsAppConfigRepository}.
- * Utiliza leitura manual de campos para total compatibilidade com otimização R8/ProGuard.
- */
 public class FirebaseWhatsAppConfigRepository extends BaseFirestoreRepository
         implements WhatsAppConfigRepository {
 

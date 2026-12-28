@@ -1,6 +1,6 @@
 # VolunteeringApp
 
-[![Secret & Credential Guard](https://github.com/Edjorge-Campos/VolunteeringApp/actions/workflows/secret-scan.yml/badge.svg)](https://github.com/Edjorge-Campos/VolunteeringApp/actions/workflows/secret-scan.yml)
+[![Secret Scan](https://github.com/Edjorge-Campos/VolunteeringApp/actions/workflows/secret-scan.yml/badge.svg)](https://github.com/Edjorge-Campos/VolunteeringApp/actions/workflows/secret-scan.yml)
 ![Platform](https://img.shields.io/badge/Platform-Android-3DDC84?logo=android&logoColor=white)
 ![Java](https://img.shields.io/badge/Java-11%20%2F%2021-ED8B00?logo=openjdk&logoColor=white)
 ![Firebase](https://img.shields.io/badge/Backend-Firebase%20%26%20Firestore-FFCA28?logo=firebase&logoColor=black)
@@ -45,10 +45,10 @@ The Android app keeps screens, app logic, and Firebase access in separate packag
 
 ```mermaid
 flowchart LR
-    UI["Android UI\n(BaseActivity, Pages, Binders)"] --> Domain["Domain Layer\n(UseCases, Validators, Pure Java)"]
-    Domain --> Repo["Repository Contracts\n(Interfaces + Generic ResultCallback)"]
-    Repo --> FB["Firebase Layer\n(BaseFirestoreRepository, Auth and Firestore)"]
-    FB --> Cloud[("Firebase Auth and Cloud Firestore\n(Admin-only firestore.rules)")]
+    UI["Android UI\n(Activities & Binders)"] --> Domain["Domain\n(UseCases & Validators)"]
+    Domain --> Repo["Repositories\n(Interfaces)"]
+    Repo --> FB["Firebase\n(Auth & Firestore)"]
+    FB --> Cloud[("Firebase Auth & Firestore\n(firestore.rules)")]
     Bot["whatsapp-bot\n(Spring Boot + WAHA)"] --> Cloud
 ```
 

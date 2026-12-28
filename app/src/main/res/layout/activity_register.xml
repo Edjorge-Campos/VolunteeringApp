@@ -14,7 +14,6 @@
         android:paddingTop="28dp"
         android:paddingBottom="36dp">
 
-        <!-- Navegação superior limpa -->
         <ImageButton
             android:id="@+id/btnBackRegister"
             android:layout_width="42dp"
@@ -38,7 +37,6 @@
             android:layout_marginTop="8dp"
             android:text="@string/register_subtitle" />
 
-        <!-- Formulário limpo sem contentor colorido artificial -->
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/registerNameLayout"
             style="@style/Widget.App.TextInputLayout"
@@ -117,7 +115,6 @@
                 android:textSize="15sp" />
         </com.google.android.material.textfield.TextInputLayout>
 
-        <!-- Feedback de estado integrado -->
         <TextView
             android:id="@+id/registerMessage"
             android:layout_width="match_parent"

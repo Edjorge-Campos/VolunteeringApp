@@ -6,9 +6,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * Estado em tempo real do serviço {@code whatsapp-bot} publicado em {@code whatsapp_config/status}.
- */
 public final class WhatsAppBotStatus {
 
     public static final long OFFLINE_THRESHOLD_MS = 90_000L;

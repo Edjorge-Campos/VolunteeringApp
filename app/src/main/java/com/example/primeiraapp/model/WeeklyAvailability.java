@@ -11,10 +11,6 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Objeto de valor imutável que modela a disponibilidade semanal com validação de limites
- * de grelha (dia 0..6, hora 0..23) e proteção contra entradas malformadas ou sobredimensionadas.
- */
 public final class WeeklyAvailability {
 
     private static final Pattern SLOT_KEY_PATTERN = Pattern.compile("^(\\d{1,2})-(\\d{1,2})$");

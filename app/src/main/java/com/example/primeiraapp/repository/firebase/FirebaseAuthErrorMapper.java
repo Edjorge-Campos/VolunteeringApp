@@ -8,10 +8,6 @@ import com.google.firebase.auth.FirebaseAuthException;
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException;
 import com.google.firebase.auth.FirebaseAuthInvalidUserException;
 
-/**
- * Tradutor de exceções do Firebase Authentication para mensagens de domínio seguras,
- * protegendo contra enumeração de contas tanto no login como no registo.
- */
 public final class FirebaseAuthErrorMapper {
 
     public static final String DEFAULT_REGISTER_ERROR =
@@ -37,7 +33,6 @@ public final class FirebaseAuthErrorMapper {
         }
         if (error instanceof FirebaseAuthException) {
             String errorCode = ((FirebaseAuthException) error).getErrorCode();
-            // Anti-enumeração: ERROR_EMAIL_ALREADY_IN_USE não é revelado explicitamente.
             if ("ERROR_INVALID_EMAIL".equals(errorCode)) {
                 return "Introduz um email válido.";
             }
@@ -66,7 +61,6 @@ public final class FirebaseAuthErrorMapper {
                     return "Introduz um email válido.";
                 }
             }
-            // Anti-enumeração: unifica utilizador inexistente, conta desativada e password errada.
             return INVALID_CREDENTIALS_MESSAGE;
         }
         if (error instanceof FirebaseAuthException) {

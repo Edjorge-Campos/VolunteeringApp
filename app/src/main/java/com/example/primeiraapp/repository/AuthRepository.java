@@ -5,9 +5,6 @@ import androidx.annotation.Nullable;
 import com.example.primeiraapp.model.AuthenticatedUser;
 import com.example.primeiraapp.model.enums.UserRole;
 
-/**
- * Contrato de autenticação e gestão de sessão desacoplado do Firebase Auth SDK.
- */
 public interface AuthRepository {
 
     @Nullable

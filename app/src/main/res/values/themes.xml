@@ -29,7 +29,6 @@
         <item name="colorErrorContainer">@color/error_container</item>
         <item name="colorOnErrorContainer">@color/on_error_container</item>
 
-        <!-- Desativa sobreposição tonal automática de elevação para manter os cinzas puros -->
         <item name="elevationOverlayEnabled">false</item>
 
         <item name="android:statusBarColor">@color/background</item>

@@ -15,7 +15,6 @@
         android:paddingTop="40dp"
         android:paddingBottom="36dp">
 
-        <!-- Marca visual e cabeçalho limpo, alinhado à esquerda para leitura natural -->
         <FrameLayout
             android:layout_width="52dp"
             android:layout_height="52dp"
@@ -51,7 +50,6 @@
             android:layout_marginTop="8dp"
             android:text="@string/login_subtitle" />
 
-        <!-- Campos de autenticação diretos sobre a superfície base (sem caixa colorida artificial) -->
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/loginEmailLayout"
             style="@style/Widget.App.TextInputLayout"
@@ -91,7 +89,6 @@
                 android:textSize="15sp" />
         </com.google.android.material.textfield.TextInputLayout>
 
-        <!-- Feedback de estado integrado de forma discreta -->
         <TextView
             android:id="@+id/loginMessage"
             android:layout_width="match_parent"
@@ -108,7 +105,6 @@
             android:visibility="gone"
             app:drawableStartCompat="@drawable/ic_error_outline" />
 
-        <!-- Hierarquia clara: ação primária (Entrar) vs. ação secundária (Criar conta) -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/loginButton"
             style="@style/Widget.App.Button.Primary"

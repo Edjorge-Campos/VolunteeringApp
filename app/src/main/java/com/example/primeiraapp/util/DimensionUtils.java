@@ -3,9 +3,6 @@ package com.example.primeiraapp.util;
 import android.content.Context;
 import android.content.res.Resources;
 
-/**
- * Conversões de dimensões independentes de densidade (dp para px).
- */
 public final class DimensionUtils {
 
     private DimensionUtils() {

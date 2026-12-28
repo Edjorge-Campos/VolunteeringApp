@@ -2,10 +2,6 @@ package com.example.primeiraapp.model;
 
 import java.util.Objects;
 
-/**
- * Participante do grupo WhatsApp selecionado, sincronizado pelo {@code whatsapp-bot}
- * para permitir adicionar aniversariantes sem escrever números manualmente.
- */
 public final class WhatsAppGroupMember {
 
     private final String whatsappId;

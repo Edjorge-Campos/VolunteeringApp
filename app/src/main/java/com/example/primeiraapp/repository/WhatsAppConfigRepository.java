@@ -4,9 +4,6 @@ import com.example.primeiraapp.model.WhatsAppBotStatus;
 import com.example.primeiraapp.model.WhatsAppExecutionLog;
 import com.example.primeiraapp.model.WhatsAppGroup;
 
-/**
- * Contrato de comunicação com o serviço {@code whatsapp-bot} através do Cloud Firestore.
- */
 public interface WhatsAppConfigRepository {
 
     String ACTION_START_QR = "START_QR";

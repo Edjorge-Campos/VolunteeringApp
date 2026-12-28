@@ -13,10 +13,7 @@ service cloud.firestore {
       return signedIn() && request.auth.uid == uid;
     }
 
-    // Suporta administradores configurados na Firebase via:
-    // 1. Coleção dedicada 'admins/{uid}' no Cloud Firestore (com ativo != false);
-    // 2. Documento 'Users/{uid}' com campo 'role == "admin"' ou 'admin == true' (apenas editável na consola/Admin SDK);
-    // 3. Custom Claim JWT '{ "admin": true }' atribuída pelo Firebase Admin SDK.
+    // Admin pode vir de custom claim, da coleção 'admins/{uid}' ou do perfil em 'Users/{uid}'.
     function hasAdminClaim() {
       return signedIn() && request.auth.token.admin == true;
     }
@@ -129,15 +126,13 @@ service cloud.firestore {
 
     // Regras por coleção.
 
-    // Registo de administradores gerido exclusivamente via Firebase Console / Admin SDK.
-    // Cada utilizador autenticado apenas pode verificar o seu próprio documento para validação de login.
+    // Gerido apenas na consola / Admin SDK.
     match /admins/{uid} {
       allow read: if ownsUserDocument(uid);
       allow write: if false;
     }
 
-    // Utilizadores autenticados podem consultar turnos e inscrever-se nos abertos;
-    // a gestão de turnos e a leitura global de inscritos continuam reservadas a admins.
+    // Voluntários autenticados podem ver turnos e gerir a sua inscrição; admins gerem os turnos.
     match /turnos/{shiftId} {
       allow read: if signedIn();
       allow create: if isAdmin() && validShift(request.resource.data);
@@ -162,12 +157,12 @@ service cloud.firestore {
       }
     }
 
-    // Permite consultar as inscrições próprias com uma única collection-group query.
+    // Necessário para a collection-group query de inscrições do próprio utilizador.
     match /{path=**}/signups/{signupId} {
       allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
     }
 
-    // Cada utilizador autenticado pode aceder ao próprio perfil, sem poder editar privilégios.
+    // Perfil próprio, sem permitir alterar campos de admin.
     match /Users/{uid} {
       allow read: if ownsUserDocument(uid);
       allow create: if signedIn()
@@ -181,7 +176,7 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Aniversários da equipa (PII): protegidos exclusivamente para administradores.
+    // Aniversários da equipa (apenas admins).
     match /aniversarios/{birthdayId} {
       allow read: if isAdmin();
       allow create: if isAdmin()
@@ -193,13 +188,13 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // Logs internos do serviço whatsapp-bot: apenas leitura por administradores; escrita via Admin SDK.
+    // Logs escritos pelo whatsapp-bot (Admin SDK); leitura na app para admins.
     match /whatsapp_logs/{logId} {
       allow read: if isAdmin();
       allow write: if false;
     }
 
-    // Ponte de configuração do WhatsApp entre a app Android e o whatsapp-bot (exclusiva a administradores).
+    // Estado e comandos trocados entre a app e o whatsapp-bot.
     match /whatsapp_config/status {
       allow read: if isAdmin();
       allow write: if false;
@@ -217,7 +212,7 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Dados do laboratório Android: nunca fazem parte das coleções lidas pelo whatsapp-bot.
+    // Dados gerados pelo Test Lab na app (ignorados pelo whatsapp-bot).
     match /test_data/{recordId} {
       function validTestRecord(data) {
         return data.keys().hasAll([

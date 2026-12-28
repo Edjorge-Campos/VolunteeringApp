@@ -2,10 +2,6 @@ package com.example.primeiraapp.model.enums;
 
 import java.util.Locale;
 
-/**
- * Representa o estado operacional de um turno no Firestore, garantindo conversão segura
- * sem quebrar documentos existentes na coleção {@code turnos}.
- */
 public enum ShiftStatus {
     OPEN("open", "Disponível", true),
     CANCELLED("cancelled", "Encerrado", false),

@@ -27,11 +27,6 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 
-/**
- * Calendário mensal Material 3 personalizado com navegação limpa, espaçamento
- * equilibrado entre dias e indicadores visuais para dia selecionado, dia atual
- * e dias com turnos disponíveis ou inscrições ativas.
- */
 public class MonthCalendarView extends LinearLayout {
 
     public interface OnDateChangeListener {

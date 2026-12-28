@@ -10,10 +10,6 @@ import com.google.firebase.firestore.Exclude;
 import java.util.Comparator;
 import java.util.Objects;
 
-/**
- * Modelo de domínio de um aniversariante na coleção {@code aniversarios},
- * partilhada com o serviço {@code whatsapp-bot}.
- */
 public class Birthday {
 
     public static final Comparator<Birthday> NATURAL_ORDER = Comparator

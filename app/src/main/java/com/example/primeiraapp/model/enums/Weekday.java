@@ -4,10 +4,7 @@ import androidx.annotation.Nullable;
 
 import java.util.Calendar;
 
-/**
- * Dia da semana alinhado com o esquema do Firestore (1 = Segunda-feira .. 7 = Domingo),
- * com métodos auxiliares para conversão a partir de {@link Calendar} e índices de grelha.
- */
+// Firestore uses 1 = Monday .. 7 = Sunday.
 public enum Weekday {
     MONDAY(1, Calendar.MONDAY, "Segunda-feira", "SEG"),
     TUESDAY(2, Calendar.TUESDAY, "Terça-feira", "TER"),

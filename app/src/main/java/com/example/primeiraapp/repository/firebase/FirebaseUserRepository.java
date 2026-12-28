@@ -16,9 +16,6 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * Implementação Firestore de {@link UserRepository} para a coleção {@code Users}.
- */
 public class FirebaseUserRepository extends BaseFirestoreRepository implements UserRepository {
 
     public FirebaseUserRepository() {

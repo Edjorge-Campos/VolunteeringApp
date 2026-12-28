@@ -17,10 +17,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Implementação Firestore de {@link BirthdayRepository} para a coleção {@code aniversarios},
- * com atualização transacional atómica para evitar lost updates concorrentes.
- */
 public class FirebaseBirthdayRepository extends BaseFirestoreRepository implements BirthdayRepository {
 
     public FirebaseBirthdayRepository() {

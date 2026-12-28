@@ -6,10 +6,6 @@ import com.example.primeiraapp.model.AuthException;
 import com.google.firebase.FirebaseNetworkException;
 import com.google.firebase.firestore.FirebaseFirestoreException;
 
-/**
- * Sanitiza exceções técnicas do Firestore/rede em mensagens seguras para a interface,
- * evitando expor caminhos internos da base de dados ou detalhes de implementação (OWASP M8).
- */
 public final class FirestoreErrorMapper {
 
     private FirestoreErrorMapper() {

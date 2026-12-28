@@ -2,9 +2,6 @@ package com.example.primeiraapp.model.enums;
 
 import java.util.Locale;
 
-/**
- * Estado da sessão WhatsApp sincronizado pelo serviço {@code whatsapp-bot}.
- */
 public enum WhatsAppSessionState {
     WORKING("Ligado"),
     SCAN_QR_CODE("Por ligar"),

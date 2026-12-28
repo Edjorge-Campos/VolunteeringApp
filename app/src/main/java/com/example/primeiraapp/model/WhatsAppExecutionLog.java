@@ -1,8 +1,5 @@
 package com.example.primeiraapp.model;
 
-/**
- * Registo da execução diária automática do envio de parabéns ({@code whatsapp_logs/{YYYY-MM-DD}}).
- */
 public final class WhatsAppExecutionLog {
 
     private final String date;

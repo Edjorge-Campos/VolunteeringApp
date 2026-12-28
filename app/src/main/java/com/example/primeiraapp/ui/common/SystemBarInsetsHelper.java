@@ -8,10 +8,6 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
-/**
- * Aplica automaticamente margens seguras para a barra de estado, recorte de câmara
- * (display cutout), barra de navegação e teclado (IME).
- */
 public final class SystemBarInsetsHelper {
 
     private SystemBarInsetsHelper() {

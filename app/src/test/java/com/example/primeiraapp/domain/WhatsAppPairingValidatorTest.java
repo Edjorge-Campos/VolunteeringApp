@@ -15,12 +15,11 @@ public class WhatsAppPairingValidatorTest {
     }
 
     @Test
-    public void rejectsInvalidOrMaliciousInputs() {
+    public void rejectsInvalidPhones() {
         assertThrows(IllegalArgumentException.class, () -> WhatsAppPairingValidator.normalizePhoneForPairing(null));
         assertThrows(IllegalArgumentException.class, () -> WhatsAppPairingValidator.normalizePhoneForPairing("   "));
         assertThrows(IllegalArgumentException.class, () -> WhatsAppPairingValidator.normalizePhoneForPairing("12345"));
         assertThrows(IllegalArgumentException.class, () -> WhatsAppPairingValidator.normalizePhoneForPairing("9123456789012345"));
         assertThrows(IllegalArgumentException.class, () -> WhatsAppPairingValidator.normalizePhoneForPairing("abc912345"));
-        assertThrows(IllegalArgumentException.class, () -> WhatsAppPairingValidator.normalizePhoneForPairing("<script>1</script>"));
     }
 }

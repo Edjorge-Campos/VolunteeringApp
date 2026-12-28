@@ -1,8 +1,5 @@
 package com.example.primeiraapp.model.enums;
 
-/**
- * Estado de envio automático de mensagens de aniversário no WhatsApp.
- */
 public enum BirthdayStatus {
     ACTIVE(true, "Ativo", "Pausar envio", "Envio automático ativado."),
     PAUSED(false, "Pausado", "Ativar envio", "Envio automático pausado.");

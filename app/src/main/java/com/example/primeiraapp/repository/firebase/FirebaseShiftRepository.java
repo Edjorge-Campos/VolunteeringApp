@@ -25,10 +25,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Implementação Firestore de {@link ShiftRepository} para a coleção {@code turnos}
- * e subcoleção {@code signups}, usando transações atómicas para eliminar race conditions.
- */
 public class FirebaseShiftRepository extends BaseFirestoreRepository implements ShiftRepository {
 
     private static final String TAG = "FirebaseShiftRepo";

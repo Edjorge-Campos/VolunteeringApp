@@ -20,10 +20,10 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
-public class SecurityHardeningTest {
+public class ValidationAndErrorMappingTest {
 
     @Test
-    public void phoneValidatorAceitaFormatosValidosERejeitaEntradasMalformadas() {
+    public void phoneValidation() {
         assertNull(PhoneValidator.validate("912 345 678"));
         assertNull(PhoneValidator.validate("+351 912-345-678"));
 
@@ -34,7 +34,7 @@ public class SecurityHardeningTest {
     }
 
     @Test
-    public void validadoresImpoemLimitesMaximosContraPayloadsExcessivos() {
+    public void maxLengthsOnRegistrationFields() {
         String longName = "A".repeat(121);
         String longPassword = "Aa1" + "a".repeat(126);
         String longEmail = "a".repeat(250) + "@ex.pt";
@@ -51,7 +51,7 @@ public class SecurityHardeningTest {
     }
 
     @Test
-    public void weeklyAvailabilityRejeitaCoordenadasForaDaGrelha() {
+    public void availabilityIgnoresOutOfBoundsSlots() {
         assertTrue(WeeklyAvailability.isValidSlotKey("0-8"));
         assertTrue(WeeklyAvailability.isValidSlotKey("6-23"));
         assertFalse(WeeklyAvailability.isValidSlotKey("7-8"));
@@ -64,8 +64,8 @@ public class SecurityHardeningTest {
     }
 
     @Test
-    public void firestoreErrorMapperNaoExpoeMensagensInternasDeExcecoesInesperadas() {
-        RuntimeException internal = new RuntimeException("PERMISSION_DENIED: projects/secret-proj/databases/(default)");
+    public void firestoreErrorMapperFallsBackOnInternalErrors() {
+        RuntimeException internal = new RuntimeException("PERMISSION_DENIED: projects/my-proj/databases/(default)");
         assertEquals(
                 "Operação indisponível.",
                 FirestoreErrorMapper.toUserMessage(internal, "Operação indisponível.")
@@ -79,16 +79,16 @@ public class SecurityHardeningTest {
     }
 
     @Test
-    public void credenciaisNaoExpoemPasswordNoToString() {
-        LoginCredentials login = new LoginCredentials("admin@example.com", "SuperSecreta123");
-        RegisterCredentials reg = new RegisterCredentials("Admin", "admin@example.com", "SuperSecreta123", "SuperSecreta123");
+    public void credentialsToStringHidesPassword() {
+        LoginCredentials login = new LoginCredentials("admin@example.com", "Pass1234");
+        RegisterCredentials reg = new RegisterCredentials("Admin", "admin@example.com", "Pass1234", "Pass1234");
 
-        assertFalse(login.toString().contains("SuperSecreta123"));
-        assertFalse(reg.toString().contains("SuperSecreta123"));
+        assertFalse(login.toString().contains("Pass1234"));
+        assertFalse(reg.toString().contains("Pass1234"));
     }
 
     @Test
-    public void authRepositoryDistingueFalhaDeRedeTransitoriaDeNegacaoDePermissao() {
+    public void transientFirestoreCodes() {
         assertTrue(FirebaseAuthRepository.isTransientFirestoreCodeName("UNAVAILABLE"));
         assertTrue(FirebaseAuthRepository.isTransientFirestoreCodeName("DEADLINE_EXCEEDED"));
         assertFalse(FirebaseAuthRepository.isTransientFirestoreCodeName("PERMISSION_DENIED"));
