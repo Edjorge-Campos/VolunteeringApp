@@ -3,9 +3,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // =========================================================================
-    // Funções auxiliares de Autenticação e Autorização
-    // =========================================================================
+    // Helpers de autenticação.
 
     function signedIn() {
       return request.auth != null;
@@ -43,9 +41,7 @@ service cloud.firestore {
       return hasAdminClaim() || hasAdminDocument() || hasAdminRoleInUserProfile();
     }
 
-    // =========================================================================
-    // Funções de Validação de Esquema e Integridade de Dados
-    // =========================================================================
+    // Validações dos dados.
 
     function shiftExistsAndIsOpen(shiftId) {
       return exists(/databases/$(database)/documents/turnos/$(shiftId))
@@ -131,9 +127,7 @@ service cloud.firestore {
         && data.requestedAt == request.time;
     }
 
-    // =========================================================================
-    // Regras por Coleção (Princípio do Menor Privilégio)
-    // =========================================================================
+    // Regras por coleção.
 
     // Registo de administradores gerido exclusivamente via Firebase Console / Admin SDK.
     // Cada utilizador autenticado apenas pode verificar o seu próprio documento para validação de login.

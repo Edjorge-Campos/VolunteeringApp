@@ -6,15 +6,13 @@
 ![Firebase](https://img.shields.io/badge/Backend-Firebase%20%26%20Firestore-FFCA28?logo=firebase&logoColor=black)
 ![Spring Boot](https://img.shields.io/badge/Bot-Spring%20Boot%20%2B%20WAHA-6DB33F?logo=springboot&logoColor=white)
 
-A native Android application developed to optimize and streamline volunteer management, work schedule organization, real-time attendance tracking for shifts, weekly availability, and automated team birthday reminders.
+An Android app I'm building for my volunteer group. It helps us plan shifts, sign up, share availability, and remember birthdays.
 
 ---
 
 ## Motivation
 
-As an active volunteer every Sunday, I regularly encountered a challenge: coordinating which volunteers would participate in specific shifts.
-
-To solve this real-world issue within my community, I developed **VolunteeringApp** to organize shift scheduling, automate sign-ups, and deploy a practical solution intended for real-world usage within my organization. I intend on continuing the app to eventually get it to be used by my volunteering group.
+I volunteer most Sundays, and keeping track of who is on each shift was getting messy. I made this app to organize the schedule, sign-ups, availability, and birthday reminders for my group. It's still a work in progress, and I'd like to get it into regular use.
 
 ---
 
@@ -33,17 +31,17 @@ To solve this real-world issue within my community, I developed **VolunteeringAp
 
 ## Key Features
 
-- **Shift & Schedule Management:** Interactive monthly calendar displaying open shifts, active sign-ups, and shift details.
-- **Atomic Real-Time Attendance:** Transactional shift sign-up and cancellation backed by Cloud Firestore.
-- **Weekly Availability Grid:** Interactive hourly availability table synchronized with each user profile.
-- **Automated Team Birthdays (`whatsapp-bot`):** Manages team birthdays in Firestore integrated with a Spring Boot + WAHA service that sends scheduled WhatsApp greetings.
-- **Admin-Only Access & Security Hardening:** Strict role-based authorization enforced both in the Android client and in Cloud Firestore Security Rules.
+- Plan shifts with a monthly calendar and sign-ups.
+- Sign-ups and cancellations go through Firestore transactions.
+- Set weekly availability, saved on your profile.
+- Manage birthdays and send reminders with the Spring Boot + WAHA bot.
+- Admin access is checked by the app and Firestore rules.
 
 ---
 
-## Architecture & Engineering Highlights
+## How it's put together
 
-The Android client follows **OOP & SOLID principles** with clear separation of concerns (`ui` -> `domain` -> `repository` -> `Firebase`), keeping the `domain` layer 100% decoupled from Firebase SDK types:
+The Android app keeps screens, app logic, and Firebase access in separate packages:
 
 ```mermaid
 flowchart LR
@@ -54,11 +52,11 @@ flowchart LR
     Bot["whatsapp-bot\n(Spring Boot + WAHA)"] --> Cloud
 ```
 
-### Security & Quality Controls (OWASP MASVS)
-- **Defense-in-Depth Access Control:** Admin-only login validated against Firebase (`admins/{uid}` / admin role / JWT custom claim) with session guard in `BaseActivity` and least-privilege [firestore.rules](firestore.rules).
-- **Transactional Integrity:** Atomic `runTransaction` operations for shift sign-ups/cancellations and birthday status updates to prevent race conditions and lost updates.
-- **Data & Binary Protection:** Memory-only Firestore cache (no unencrypted PII persisted on disk), `allowBackup="false"`, `cleartextTrafficPermitted="false"`, and R8/ProGuard optimization enabled for release builds.
-- **Secret Prevention:** Hardened `.gitignore`, local Git `pre-commit` hook (`scripts/git-hooks/pre-commit`), and GitHub Actions secret scanning (`.github/workflows/secret-scan.yml`).
+### A few things I added along the way
+- Admin access is checked in the app and in [firestore.rules](firestore.rules).
+- Shift sign-ups use Firestore transactions so two people can't take the same spot at once.
+- Firestore cache stays in memory, and Android backups are turned off.
+- There's a local check for secrets before commits, plus a GitHub Actions scan.
 
 ---
 
@@ -70,7 +68,7 @@ flowchart LR
 
 ---
 
-## Getting Started & Tests
+## Running it
 
 1. Place your local Firebase configuration at `app/google-services.json` (git-ignored) and follow [docs/firebase-shifts.md](docs/firebase-shifts.md) to configure admin accounts and deploy `firestore.rules`.
 2. Activate the local security Git hook:

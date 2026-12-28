@@ -2,9 +2,6 @@ package com.example.primeiraapp.domain;
 
 import java.util.regex.Pattern;
 
-/**
- * Validador centralizado de endereços de email com limite RFC 5321 (<= 254 caracteres).
- */
 public final class EmailValidator {
 
     public static final int MAX_EMAIL_LENGTH = 254;

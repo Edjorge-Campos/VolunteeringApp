@@ -29,7 +29,7 @@ public class SecurityHardeningTest {
 
         assertNotNull(PhoneValidator.validate(""));
         assertNotNull(PhoneValidator.validate("12345"));
-        assertNotNull(PhoneValidator.validate("<script>alert(1)</script>"));
+        assertNotNull(PhoneValidator.validate("call me at 912345678"));
         assertNotNull(PhoneValidator.validate("12345678901234567890"));
     }
 

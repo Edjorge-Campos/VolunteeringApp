@@ -2,9 +2,6 @@ package com.example.primeiraapp.domain;
 
 import java.util.regex.Pattern;
 
-/**
- * Validação rigorosa de números de contacto telefónico (formato nacional/internacional).
- */
 public final class PhoneValidator {
 
     private static final int MAX_RAW_LENGTH = 30;

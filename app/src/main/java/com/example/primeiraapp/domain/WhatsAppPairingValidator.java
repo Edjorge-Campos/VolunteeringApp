@@ -1,8 +1,5 @@
 package com.example.primeiraapp.domain;
 
-/**
- * Validação pura de números de telemóvel para emparelhamento via código de 8 dígitos do WhatsApp.
- */
 public final class WhatsAppPairingValidator {
 
     private WhatsAppPairingValidator() {
