@@ -64,6 +64,32 @@
     <string name="home_account_desc">Consulta os teus dados, atualiza o telemóvel ou termina a sessão.</string>
     <string name="home_account_action">Gerir perfil</string>
 
+    <!-- Laboratório temporário de testes (apenas debug) -->
+    <string name="test_lab_title">Laboratório de testes</string>
+    <string name="test_lab_home_description">Gera utilizadores, inscrições e aniversários de demonstração e limpa-os com um toque.</string>
+    <string name="test_lab_open">Abrir laboratório</string>
+    <string name="test_lab_warning">Usa apenas um projeto Firebase de desenvolvimento. Os dados ficam isolados em test_data, não alteram Users, turnos ou aniversários reais e não são lidos pelo bot. Os aniversários gerados ficam inativos.</string>
+    <string name="test_lab_active_project">Projeto Firebase ativo: %1$s</string>
+    <string name="test_lab_active_project_unknown">Projeto Firebase ativo: desconhecido</string>
+    <string name="test_lab_loading">A carregar dados de teste…</string>
+    <string name="test_lab_ready">Laboratório pronto.</string>
+    <string name="test_lab_generating">A gerar 150 utilizadores e inscrições…</string>
+    <string name="test_lab_generated">Cenário de teste criado.</string>
+    <string name="test_lab_resetting">A remover todos os dados de teste desta conta…</string>
+    <string name="test_lab_reset_complete">Dados de teste removidos (%1$d registos).</string>
+    <string name="test_lab_error">Não foi possível concluir a operação.</string>
+    <string name="test_lab_generate">Gerar 150 utilizadores de teste</string>
+    <string name="test_lab_reset">Limpar todos os dados de teste</string>
+    <string name="test_lab_reset_title">Limpar dados de teste?</string>
+    <string name="test_lab_reset_confirmation">Serão removidos todos os utilizadores, inscrições e aniversários simulados criados por esta conta. Os dados reais não serão alterados.</string>
+    <string name="test_lab_cancel">Cancelar</string>
+    <string name="test_lab_counts_empty">Utilizadores: 0 · Inscrições: 0 · Aniversários: 0</string>
+    <string name="test_lab_counts">Utilizadores: %1$d · Inscrições: %2$d · Aniversários: %3$d</string>
+    <string name="test_lab_no_users">Ainda não existem utilizadores de teste.</string>
+    <string name="test_lab_sample_users">Exemplos de utilizadores:\n%1$s</string>
+    <string name="test_lab_no_signups">Ainda não existem inscrições de teste.</string>
+    <string name="test_lab_shift_counts">Inscrições por turno (ID):\n%1$s</string>
+
     <!-- Turnos e Calendário -->
     <string name="schedule_title">Turnos e Escalas</string>
     <string name="schedule_subtitle">Seleciona um dia no calendário para veres os turnos abertos.</string>
@@ -84,6 +110,32 @@
     <string name="birthdays_subtitle">Os aniversários ativos recebem parabéns automaticamente no grupo de WhatsApp às 08:00.</string>
     <string name="birthdays_new_title">Novo aniversariante</string>
     <string name="birthdays_list_title">Aniversários registados</string>
+    <string name="birthdays_whatsapp_card_title">Automação WhatsApp</string>
+    <string name="birthdays_whatsapp_configure">Configurar WhatsApp</string>
+    <string name="birthdays_pick_group_member">Do grupo</string>
+    <string name="birthdays_pick_phone_contact">Dos contactos</string>
+
+    <!-- Configuração WhatsApp -->
+    <string name="whatsapp_setup_title">Configurar WhatsApp</string>
+    <string name="whatsapp_setup_subtitle">Liga o WhatsApp e escolhe o grupo de voluntários sem precisar de códigos ou comandos.</string>
+    <string name="whatsapp_setup_step_link_title">1. Ligar conta WhatsApp</string>
+    <string name="whatsapp_setup_tab_code">Código por telemóvel</string>
+    <string name="whatsapp_setup_tab_qr">Ler QR Code</string>
+    <string name="whatsapp_setup_code_steps">1. Introduz o número do WhatsApp que vai enviar os parabéns.\n2. No WhatsApp desse telemóvel, abre Definições → Dispositivos associados → Associar dispositivo → Associar com número de telefone e introduz o código gerado abaixo.</string>
+    <string name="whatsapp_setup_qr_steps">1. No WhatsApp do telemóvel que vai enviar os parabéns, abre Definições → Dispositivos associados → Associar dispositivo.\n2. Aponta a câmara para o código QR abaixo.</string>
+    <string name="whatsapp_setup_request_code">Gerar código</string>
+    <string name="whatsapp_setup_copy_code">Copiar código</string>
+    <string name="whatsapp_setup_refresh_qr">Atualizar QR Code</string>
+    <string name="whatsapp_setup_qr_waiting">A preparar QR Code… aguarde alguns segundos.</string>
+    <string name="whatsapp_setup_step_group_title">2. Grupo de Voluntários</string>
+    <string name="whatsapp_setup_no_group">Nenhum grupo selecionado ainda.</string>
+    <string name="whatsapp_setup_pick_group">Escolher grupo</string>
+    <string name="whatsapp_setup_refresh_groups">Atualizar lista</string>
+    <string name="whatsapp_setup_step_test_title">3. Envio automático e teste</string>
+    <string name="whatsapp_setup_test_desc">Todos os dias às 08:00 o bot verifica os aniversariantes ativos na app e envia os parabéns automaticamente no grupo escolhido.</string>
+    <string name="whatsapp_setup_send_test">Enviar mensagem de teste</string>
+    <string name="whatsapp_setup_logout">Desligar conta</string>
+    <string name="whatsapp_setup_server_offline_help">Para ligar ou testar, confirme que o servidor local está ligado (correr ./iniciar.sh na pasta whatsapp-bot).</string>
 
     <!-- Conta -->
     <string name="account_title">Perfil e Conta</string>

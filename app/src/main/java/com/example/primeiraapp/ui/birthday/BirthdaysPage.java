@@ -1,23 +1,37 @@
 package com.example.primeiraapp.ui.birthday;
 
+import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.DatePickerDialog;
+import android.content.Intent;
+import android.database.Cursor;
+import android.net.Uri;
 import android.os.Bundle;
+import android.provider.ContactsContract;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+
 import com.example.primeiraapp.R;
 import com.example.primeiraapp.domain.BirthdayValidator;
 import com.example.primeiraapp.model.AuthenticatedUser;
 import com.example.primeiraapp.model.Birthday;
+import com.example.primeiraapp.model.WhatsAppBotStatus;
+import com.example.primeiraapp.model.WhatsAppExecutionLog;
+import com.example.primeiraapp.model.WhatsAppGroupMember;
 import com.example.primeiraapp.model.enums.BirthdayStatus;
 import com.example.primeiraapp.model.enums.UserRole;
+import com.example.primeiraapp.model.enums.WhatsAppSessionState;
 import com.example.primeiraapp.repository.BirthdayRepository;
 import com.example.primeiraapp.repository.ResultCallback;
+import com.example.primeiraapp.repository.WhatsAppConfigRepository;
 import com.example.primeiraapp.repository.firebase.FirebaseBirthdayRepository;
+import com.example.primeiraapp.repository.firebase.FirebaseWhatsAppConfigRepository;
 import com.example.primeiraapp.repository.firebase.FirestoreErrorMapper;
 import com.example.primeiraapp.ui.base.BaseActivity;
 import com.example.primeiraapp.util.DateFormatUtils;
@@ -29,8 +43,15 @@ import java.util.List;
 public class BirthdaysPage extends BaseActivity implements BirthdayCardBinder.BirthdayActionListener {
 
     private final BirthdayRepository birthdayRepository = new FirebaseBirthdayRepository();
+    private final WhatsAppConfigRepository whatsAppConfigRepository = new FirebaseWhatsAppConfigRepository();
 
     private BirthdayCardBinder birthdayCardBinder;
+    private TextView badgeWhatsappStatus;
+    private TextView txtWhatsappSummary;
+    private TextView txtWhatsappLastLog;
+    private MaterialButton btnOpenWhatsappSetup;
+    private MaterialButton btnPickGroupMember;
+    private MaterialButton btnPickPhoneContact;
     private EditText inputName;
     private EditText inputPhone;
     private EditText inputDate;
@@ -40,6 +61,10 @@ public class BirthdaysPage extends BaseActivity implements BirthdayCardBinder.Bi
     private LinearLayout listContainer;
 
     private UserRole currentUserRole = UserRole.VOLUNTEER;
+    private WhatsAppConfigRepository.ListenerHandle whatsappStatusListener;
+    private WhatsAppBotStatus latestWhatsappStatus = WhatsAppBotStatus.offline();
+    private WhatsAppExecutionLog latestExecutionLog;
+    private ActivityResultLauncher<Intent> contactPickerLauncher;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -48,6 +73,12 @@ public class BirthdaysPage extends BaseActivity implements BirthdayCardBinder.Bi
         bindBackButton(R.id.btnBackBirthdays);
 
         birthdayCardBinder = new BirthdayCardBinder(this);
+        badgeWhatsappStatus = findViewById(R.id.badgeWhatsappStatus);
+        txtWhatsappSummary = findViewById(R.id.txtWhatsappSummary);
+        txtWhatsappLastLog = findViewById(R.id.txtWhatsappLastLog);
+        btnOpenWhatsappSetup = findViewById(R.id.btnOpenWhatsappSetup);
+        btnPickGroupMember = findViewById(R.id.btnPickGroupMember);
+        btnPickPhoneContact = findViewById(R.id.btnPickPhoneContact);
         inputName = findViewById(R.id.inputBirthdayName);
         inputPhone = findViewById(R.id.inputBirthdayPhone);
         inputDate = findViewById(R.id.inputBirthdayDate);
@@ -56,10 +87,169 @@ public class BirthdaysPage extends BaseActivity implements BirthdayCardBinder.Bi
         emptyState = findViewById(R.id.birthdayEmptyState);
         listContainer = findViewById(R.id.birthdayListContainer);
 
+        contactPickerLauncher = registerForActivityResult(
+                new ActivityResultContracts.StartActivityForResult(),
+                result -> {
+                    if (result.getResultCode() == Activity.RESULT_OK && result.getData() != null) {
+                        fillFromSelectedContact(result.getData().getData());
+                    }
+                }
+        );
+
+        btnOpenWhatsappSetup.setOnClickListener(v ->
+                startActivity(new Intent(this, WhatsAppSetupActivity.class))
+        );
+        btnPickGroupMember.setOnClickListener(v -> openGroupMemberPicker());
+        btnPickPhoneContact.setOnClickListener(v -> openPhoneContactPicker());
         btnPickDate.setOnClickListener(v -> openDatePicker());
         btnAddBirthday.setOnClickListener(v -> submitBirthday());
 
         resolveRoleAndLoadBirthdays();
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        whatsappStatusListener = whatsAppConfigRepository.observeStatus(new ResultCallback<WhatsAppBotStatus>() {
+            @Override
+            public void onSuccess(WhatsAppBotStatus status) {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                latestWhatsappStatus = status != null ? status : WhatsAppBotStatus.offline();
+                renderWhatsappStatusCard();
+            }
+
+            @Override
+            public void onError(Exception error) {
+                // Mantém o ecrã utilizável mesmo se as regras ainda não tiverem sido publicadas.
+            }
+        });
+        whatsAppConfigRepository.getLatestExecutionLog(new ResultCallback<WhatsAppExecutionLog>() {
+            @Override
+            public void onSuccess(WhatsAppExecutionLog log) {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                latestExecutionLog = log;
+                renderWhatsappStatusCard();
+            }
+
+            @Override
+            public void onError(Exception error) {
+                // Silencioso.
+            }
+        });
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        if (whatsappStatusListener != null) {
+            whatsappStatusListener.remove();
+            whatsappStatusListener = null;
+        }
+    }
+
+    private void renderWhatsappStatusCard() {
+        WhatsAppSessionState effectiveState = latestWhatsappStatus.getEffectiveState(System.currentTimeMillis());
+        badgeWhatsappStatus.setText(effectiveState.getBadgeLabel());
+
+        if (effectiveState.isConnected()) {
+            badgeWhatsappStatus.setBackgroundResource(R.drawable.bg_badge_subscribed);
+            badgeWhatsappStatus.setTextColor(getColorCompat(R.color.status_subscribed_text));
+            if (latestWhatsappStatus.hasSelectedGroup()) {
+                txtWhatsappSummary.setText("Grupo ativo: " + latestWhatsappStatus.getDisplayGroupName());
+            } else {
+                txtWhatsappSummary.setText("WhatsApp ligado! Falta escolher o grupo de voluntários.");
+            }
+        } else if (effectiveState == WhatsAppSessionState.OFFLINE) {
+            badgeWhatsappStatus.setBackgroundResource(R.drawable.bg_badge_closed);
+            badgeWhatsappStatus.setTextColor(getColorCompat(R.color.on_error_container));
+            txtWhatsappSummary.setText("Servidor local desligado ou ainda não iniciado.");
+        } else if (effectiveState == WhatsAppSessionState.SCAN_QR_CODE) {
+            badgeWhatsappStatus.setBackgroundResource(R.drawable.bg_badge_warning);
+            badgeWhatsappStatus.setTextColor(getColorCompat(R.color.status_warning_text));
+            txtWhatsappSummary.setText("Toque em 'Configurar WhatsApp' para ligar a conta.");
+        } else {
+            badgeWhatsappStatus.setBackgroundResource(R.drawable.bg_badge_neutral);
+            badgeWhatsappStatus.setTextColor(getColorCompat(R.color.text_secondary));
+            txtWhatsappSummary.setText("A aguardar estado do serviço WhatsApp…");
+        }
+
+        if (latestExecutionLog != null) {
+            txtWhatsappLastLog.setVisibility(View.VISIBLE);
+            txtWhatsappLastLog.setText("Último envio: " + latestExecutionLog.getFriendlySummary());
+        } else {
+            txtWhatsappLastLog.setVisibility(View.GONE);
+        }
+    }
+
+    private void openGroupMemberPicker() {
+        List<WhatsAppGroupMember> members = latestWhatsappStatus.getGroupMembers();
+        if (members.isEmpty()) {
+            showLongToast("Ligue o WhatsApp e selecione um grupo em 'Configurar WhatsApp' para escolher membros da lista.");
+            return;
+        }
+
+        CharSequence[] labels = new CharSequence[members.size()];
+        for (int i = 0; i < members.size(); i++) {
+            labels[i] = members.get(i).getDisplayLabel();
+        }
+
+        new AlertDialog.Builder(this)
+                .setTitle("Escolher membro do grupo")
+                .setItems(labels, (dialog, which) -> {
+                    WhatsAppGroupMember selected = members.get(which);
+                    inputName.setText(selected.getDisplayName());
+                    inputPhone.setText(selected.getPreferredContactInput());
+                    if (inputDate.getText() == null || inputDate.getText().toString().trim().isEmpty()) {
+                        showShortToast("Escolha agora o dia e mês de aniversário.");
+                        openDatePicker();
+                    }
+                })
+                .setNegativeButton("Cancelar", null)
+                .show();
+    }
+
+    private void openPhoneContactPicker() {
+        try {
+            Intent pickIntent = new Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI);
+            contactPickerLauncher.launch(pickIntent);
+        } catch (RuntimeException exception) {
+            showShortToast("Não foi possível abrir a agenda de contactos neste dispositivo.");
+        }
+    }
+
+    private void fillFromSelectedContact(Uri contactUri) {
+        if (contactUri == null) {
+            return;
+        }
+        String[] projection = {
+                ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+                ContactsContract.CommonDataKinds.Phone.NUMBER
+        };
+        try (Cursor cursor = getContentResolver().query(contactUri, projection, null, null, null)) {
+            if (cursor == null || !cursor.moveToFirst()) {
+                return;
+            }
+            int nameIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME);
+            int numberIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NUMBER);
+            String name = nameIdx >= 0 ? cursor.getString(nameIdx) : "";
+            String number = numberIdx >= 0 ? cursor.getString(numberIdx) : "";
+            if (name != null && !name.trim().isEmpty()) {
+                inputName.setText(name.trim());
+            }
+            if (number != null && !number.trim().isEmpty()) {
+                inputPhone.setText(number.trim());
+            }
+            if (inputDate.getText() == null || inputDate.getText().toString().trim().isEmpty()) {
+                showShortToast("Escolha agora o dia e mês de aniversário.");
+                openDatePicker();
+            }
+        } catch (RuntimeException exception) {
+            showShortToast("Não foi possível ler o contacto selecionado.");
+        }
     }
 
     private void resolveRoleAndLoadBirthdays() {

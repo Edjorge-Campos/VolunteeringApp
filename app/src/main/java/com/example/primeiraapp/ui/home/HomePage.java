@@ -1,6 +1,7 @@
 package com.example.primeiraapp.ui.home;
 
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
@@ -23,6 +24,7 @@ import com.example.primeiraapp.ui.availability.Disponibility;
 import com.example.primeiraapp.ui.base.BaseActivity;
 import com.example.primeiraapp.ui.birthday.BirthdaysPage;
 import com.example.primeiraapp.ui.schedule.SchedulePage;
+import com.example.primeiraapp.ui.testlab.TestLabActivity;
 import com.example.primeiraapp.util.DateFormatUtils;
 
 import java.util.Calendar;
@@ -56,6 +58,13 @@ public class HomePage extends BaseActivity {
         accountButton = findViewById(R.id.AccButton);
         availabilityButton = findViewById(R.id.dispButton);
         birthdaysButton = findViewById(R.id.BdayButton);
+
+        View testLabCard = findViewById(R.id.cardTestLab);
+        if (testLabCard != null) {
+            boolean isDebuggable = (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
+            testLabCard.setVisibility(isDebuggable ? View.VISIBLE : View.GONE);
+            testLabCard.setOnClickListener(view -> startActivity(new Intent(this, TestLabActivity.class)));
+        }
 
         greetingText = findViewById(R.id.homeGreetingText);
         dateText = findViewById(R.id.homeDateText);

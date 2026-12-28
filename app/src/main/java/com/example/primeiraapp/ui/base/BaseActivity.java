@@ -67,8 +67,11 @@ public abstract class BaseActivity extends AppCompatActivity {
 
             @Override
             public void onError(Exception error) {
-                if (!isFinishing() && !isDestroyed()) {
-                    showLongToast(FirebaseAuthRepository.ADMIN_ONLY_ACCESS_MESSAGE);
+                if (!isFinishing() && !isDestroyed() && getCurrentAuthenticatedUser() == null) {
+                    String message = error != null && error.getMessage() != null && !error.getMessage().trim().isEmpty()
+                            ? error.getMessage()
+                            : FirebaseAuthRepository.ADMIN_ONLY_ACCESS_MESSAGE;
+                    showLongToast(message);
                     navigateToLoginClearingTask();
                 }
             }

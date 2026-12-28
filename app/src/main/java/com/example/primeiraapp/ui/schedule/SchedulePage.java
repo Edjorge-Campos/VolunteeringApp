@@ -41,6 +41,9 @@ public class SchedulePage extends BaseActivity implements ShiftCardBinder.ShiftA
     private TextView selectedDayHeader;
     private TextView shiftCountBadge;
     private Weekday selectedWeekday = Weekday.today();
+    private long shiftLoadGeneration;
+    private long calendarRefreshGeneration;
+    private boolean reloadAfterStop;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -84,9 +87,13 @@ public class SchedulePage extends BaseActivity implements ShiftCardBinder.ShiftA
         if (calendarView == null) {
             return;
         }
+        long requestGeneration = ++calendarRefreshGeneration;
         shiftRepository.getAllOpenShifts(new ResultCallback<List<Shift>>() {
             @Override
             public void onSuccess(List<Shift> allOpenShifts) {
+                if (!isCurrentCalendarRefresh(requestGeneration)) {
+                    return;
+                }
                 Set<Integer> openWeekdays = extractValidWeekdays(allOpenShifts);
                 AuthenticatedUser currentUser = getCurrentAuthenticatedUser();
                 if (currentUser == null || allOpenShifts.isEmpty()) {
@@ -100,6 +107,9 @@ public class SchedulePage extends BaseActivity implements ShiftCardBinder.ShiftA
                         new ResultCallback<Set<String>>() {
                             @Override
                             public void onSuccess(Set<String> subscribedIds) {
+                                if (!isCurrentCalendarRefresh(requestGeneration)) {
+                                    return;
+                                }
                                 Set<Integer> subscribedWeekdays = new HashSet<>();
                                 for (Shift shift : allOpenShifts) {
                                     if (subscribedIds.contains(shift.getId())
@@ -112,7 +122,9 @@ public class SchedulePage extends BaseActivity implements ShiftCardBinder.ShiftA
 
                             @Override
                             public void onError(Exception error) {
-                                calendarView.setShiftIndicators(openWeekdays, Collections.emptySet());
+                                if (isCurrentCalendarRefresh(requestGeneration)) {
+                                    calendarView.setShiftIndicators(openWeekdays, Collections.emptySet());
+                                }
                             }
                         }
                 );
@@ -120,9 +132,37 @@ public class SchedulePage extends BaseActivity implements ShiftCardBinder.ShiftA
 
             @Override
             public void onError(Exception error) {
-                AppLogger.w(TAG, "Não foi possível carregar indicadores mensais", error);
+                if (isCurrentCalendarRefresh(requestGeneration)) {
+                    AppLogger.w(TAG, "Não foi possível carregar indicadores mensais", error);
+                }
             }
         });
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        if (reloadAfterStop) {
+            reloadAfterStop = false;
+            loadShiftsForWeekday(selectedWeekday);
+            refreshCalendarIndicators();
+        }
+    }
+
+    @Override
+    protected void onStop() {
+        shiftLoadGeneration++;
+        calendarRefreshGeneration++;
+        reloadAfterStop = true;
+        super.onStop();
+    }
+
+    private boolean isCurrentShiftLoad(long requestGeneration) {
+        return requestGeneration == shiftLoadGeneration && !isFinishing() && !isDestroyed();
+    }
+
+    private boolean isCurrentCalendarRefresh(long requestGeneration) {
+        return requestGeneration == calendarRefreshGeneration && !isFinishing() && !isDestroyed();
     }
 
     private Set<Integer> extractValidWeekdays(List<Shift> shifts) {
@@ -137,6 +177,7 @@ public class SchedulePage extends BaseActivity implements ShiftCardBinder.ShiftA
 
     private void loadShiftsForWeekday(Weekday weekday) {
         selectedWeekday = weekday;
+        long requestGeneration = ++shiftLoadGeneration;
         shiftListContainer.removeAllViews();
         if (shiftCountBadge != null) {
             shiftCountBadge.setVisibility(View.GONE);
@@ -148,6 +189,9 @@ public class SchedulePage extends BaseActivity implements ShiftCardBinder.ShiftA
         shiftRepository.getOpenShiftsByWeekday(weekday, new ResultCallback<List<Shift>>() {
             @Override
             public void onSuccess(List<Shift> shifts) {
+                if (!isCurrentShiftLoad(requestGeneration)) {
+                    return;
+                }
                 if (shifts.isEmpty()) {
                     emptyState.setText(R.string.schedule_empty);
                     return;
@@ -163,6 +207,9 @@ public class SchedulePage extends BaseActivity implements ShiftCardBinder.ShiftA
                 shiftRepository.getSubscribedShiftIds(uid, shifts, new ResultCallback<Set<String>>() {
                     @Override
                     public void onSuccess(Set<String> userShiftIds) {
+                        if (!isCurrentShiftLoad(requestGeneration)) {
+                            return;
+                        }
                         subscribedShiftIds.clear();
                         subscribedShiftIds.addAll(userShiftIds);
                         renderShifts(shifts, uid, subscribedShiftIds);
@@ -170,14 +217,25 @@ public class SchedulePage extends BaseActivity implements ShiftCardBinder.ShiftA
 
                     @Override
                     public void onError(Exception error) {
+                        if (!isCurrentShiftLoad(requestGeneration)) {
+                            return;
+                        }
                         AppLogger.e(TAG, "Erro ao verificar inscrições do dia", error);
-                        renderShifts(shifts, uid, subscribedShiftIds);
+                        emptyState.setText("Não foi possível verificar as inscrições.");
+                        emptyState.setVisibility(View.VISIBLE);
+                        showLongToast(FirestoreErrorMapper.toUserMessage(
+                                error,
+                                "Não foi possível verificar as inscrições. Tente novamente."
+                        ));
                     }
                 });
             }
 
             @Override
             public void onError(Exception error) {
+                if (!isCurrentShiftLoad(requestGeneration)) {
+                    return;
+                }
                 AppLogger.e(TAG, "Erro ao carregar turnos", error);
                 emptyState.setText("Não foi possível carregar os turnos.");
                 showLongToast(FirestoreErrorMapper.toUserMessage(
