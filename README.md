@@ -12,7 +12,7 @@ An Android app I'm building for my volunteer group. It helps us plan shifts, sig
 
 ## Motivation
 
-I volunteer most Sundays, and keeping track of who is on each shift was getting messy. I made this app to organize the schedule, sign-ups, availability, and birthday reminders for my group. It's still a work in progress, and I'd like to get it into regular use.
+I volunteer most Sundays, and keeping track of who is on each shift was getting messy currently we use a whatsapp group, but it can be annoying to organize everything and i have heard complaints from the people who run the whole thing that they wish there was a more automated and simpler way so i set out to make just that. Currently the app is able to organize the schedule, sign-ups, availability, and birthday reminders for my group. It's still a work in progress, and I'd like to get it into regular use.
 
 ---
 
@@ -32,10 +32,11 @@ I volunteer most Sundays, and keeping track of who is on each shift was getting 
 ## Key Features
 
 - Plan shifts with a monthly calendar and sign-ups.
-- Sign-ups and cancellations go through Firestore transactions.
+- Sign-ups and cancellations.
 - Set weekly availability, saved on your profile.
 - Manage birthdays and send reminders with the Spring Boot + WAHA bot.
 - Admin access is checked by the app and Firestore rules.
+- A Tester role so i can test the features
 
 ---
 
@@ -47,8 +48,7 @@ The Android app keeps screens, app logic, and Firebase access in separate packag
 flowchart LR
     UI["Android UI\n(Activities, ViewModels, RecyclerViews)"] --> Domain["Domain\n(UseCases & Validators)"]
     Domain --> Repo["Repositories\n(Interfaces)"]
-    Repo --> FB["Firebase\n(Auth & Firestore)"]
-    FB --> Cloud[("Firebase Auth & Firestore\n(firestore.rules)")]
+    Repo --> FB["Firebase\n(Auth & Firestore)"]    FB --> Cloud[("Firebase Auth & Firestore\n(firestore.rules)")]
     Bot["whatsapp-bot\n(Spring Boot + WAHA)"] --> Cloud
 ```
 
