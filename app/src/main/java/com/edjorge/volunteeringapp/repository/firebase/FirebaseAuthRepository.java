@@ -9,6 +9,7 @@ import com.edjorge.volunteeringapp.model.AuthenticatedUser;
 import com.edjorge.volunteeringapp.model.enums.UserRole;
 import com.edjorge.volunteeringapp.repository.AuthRepository;
 import com.edjorge.volunteeringapp.repository.ResultCallback;
+import com.edjorge.volunteeringapp.util.AppLogger;
 import com.google.firebase.FirebaseNetworkException;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseAuthException;
@@ -19,6 +20,8 @@ import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.FirebaseFirestoreException;
 
 public class FirebaseAuthRepository implements AuthRepository {
+
+    private static final String TAG = "FirebaseAuthRepository";
 
     public static final String ADMIN_ONLY_ACCESS_MESSAGE =
             "Esta área está reservada a administradores autorizados.";
@@ -138,6 +141,7 @@ public class FirebaseAuthRepository implements AuthRepository {
         auth.createUserWithEmailAndPassword(cleanEmail, password)
                 .addOnCompleteListener(task -> {
                     if (!task.isSuccessful()) {
+                        AppLogger.e(TAG, "Erro ao criar conta na Firebase", task.getException());
                         callback.onError(FirebaseAuthErrorMapper.toRegisterException(task.getException()));
                         return;
                     }

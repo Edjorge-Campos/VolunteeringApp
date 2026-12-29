@@ -3,6 +3,7 @@ package com.edjorge.volunteeringapp.repository.firebase;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.edjorge.volunteeringapp.domain.WhatsAppPairingValidator;
 import com.edjorge.volunteeringapp.model.WhatsAppBotStatus;
 import com.edjorge.volunteeringapp.model.WhatsAppExecutionLog;
 import com.edjorge.volunteeringapp.model.WhatsAppGroup;
@@ -136,6 +137,51 @@ public class FirebaseWhatsAppConfigRepository extends BaseFirestoreRepository
         payload.put(FirestoreSchema.WhatsAppConfig.FIELD_REQUEST_ID, requestId);
         payload.put(FirestoreSchema.WhatsAppConfig.FIELD_ACTION, action);
         payload.put(FirestoreSchema.WhatsAppConfig.FIELD_PHONE_NUMBER, safePhone);
+        payload.put(FirestoreSchema.WhatsAppConfig.FIELD_REQUESTED_BY, requestedByUid.trim());
+        payload.put(FirestoreSchema.WhatsAppConfig.FIELD_REQUESTED_AT, FieldValue.serverTimestamp());
+
+        getFirestore()
+                .collection(FirestoreSchema.WhatsAppConfig.COLLECTION)
+                .document(FirestoreSchema.WhatsAppConfig.DOC_COMMAND)
+                .set(payload)
+                .addOnSuccessListener(unused -> callback.onSuccess(requestId))
+                .addOnFailureListener(callback::onError);
+    }
+
+    @Override
+    public void sendDirectTestMessage(
+            String phoneNumber,
+            String message,
+            String requestedByUid,
+            ResultCallback<String> callback
+    ) {
+        String normalizedPhone;
+        try {
+            normalizedPhone = WhatsAppPairingValidator.normalizePhoneForPairing(phoneNumber);
+        } catch (IllegalArgumentException error) {
+            callback.onError(error);
+            return;
+        }
+        String cleanMessage = stringOrEmpty(message);
+        if (cleanMessage.isEmpty()) {
+            callback.onError(new IllegalArgumentException("Indique a mensagem de teste a enviar."));
+            return;
+        }
+        if (cleanMessage.length() > 500) {
+            callback.onError(new IllegalArgumentException("A mensagem não pode ultrapassar 500 caracteres."));
+            return;
+        }
+        if (isBlank(requestedByUid)) {
+            callback.onError(new IllegalArgumentException("Sessão inválida. Inicie sessão primeiro."));
+            return;
+        }
+
+        String requestId = UUID.randomUUID().toString();
+        Map<String, Object> payload = new HashMap<>(6);
+        payload.put(FirestoreSchema.WhatsAppConfig.FIELD_REQUEST_ID, requestId);
+        payload.put(FirestoreSchema.WhatsAppConfig.FIELD_ACTION, ACTION_SEND_TEST_DIRECT_MESSAGE);
+        payload.put(FirestoreSchema.WhatsAppConfig.FIELD_PHONE_NUMBER, normalizedPhone);
+        payload.put(FirestoreSchema.WhatsAppConfig.FIELD_MESSAGE, cleanMessage);
         payload.put(FirestoreSchema.WhatsAppConfig.FIELD_REQUESTED_BY, requestedByUid.trim());
         payload.put(FirestoreSchema.WhatsAppConfig.FIELD_REQUESTED_AT, FieldValue.serverTimestamp());
 

@@ -282,6 +282,29 @@ public class WahaService {
         );
     }
 
+    public void enviarMensagemDireta(String rawPhone, String texto) {
+        String digits = WahaPayloadParser.normalizarTelefoneParaEmparelhamento(rawPhone);
+        if (texto == null || texto.isBlank()) {
+            throw new IllegalArgumentException("Indique a mensagem de teste a enviar.");
+        }
+        String cleanText = texto.trim();
+        if (cleanText.length() > 500) {
+            throw new IllegalArgumentException("A mensagem não pode ultrapassar 500 caracteres.");
+        }
+        Map<String, Object> request = Map.of(
+                "session", session,
+                "chatId", digits + "@c.us",
+                "text", cleanText
+        );
+
+        restClient.post()
+                .uri("/api/sendText")
+                .header(HttpHeaders.CONTENT_TYPE, "application/json")
+                .body(request)
+                .retrieve()
+                .toBodilessEntity();
+    }
+
     public Set<String> obterIdsDosParticipantesAtuais() {
         String targetGroupId = requireActiveGroupId();
         List<Map<String, Object>> participants = restClient.get()

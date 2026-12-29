@@ -286,12 +286,13 @@ public class WhatsAppBridgeService {
             String requestId = WahaPayloadParser.nonNull(snapshot.getString("requestId"));
             String action = WahaPayloadParser.nonNull(snapshot.getString("action"));
             String phoneNumber = WahaPayloadParser.nonNull(snapshot.getString("phoneNumber"));
+            String message = WahaPayloadParser.nonNull(snapshot.getString("message"));
             Timestamp requestedAtTs = snapshot.getTimestamp("requestedAt");
             Instant requestedAt = requestedAtTs == null ? null : requestedAtTs.toDate().toInstant();
 
             executor.submit(() -> {
                 if (initialized) {
-                    processarComando(requestId, action, phoneNumber, requestedAt);
+                    processarComando(requestId, action, phoneNumber, message, requestedAt);
                 }
             });
         });
@@ -394,6 +395,10 @@ public class WhatsAppBridgeService {
     }
 
     void processarComando(String requestId, String action, String phoneNumber, Instant requestedAt) {
+        processarComando(requestId, action, phoneNumber, "", requestedAt);
+    }
+
+    void processarComando(String requestId, String action, String phoneNumber, String message, Instant requestedAt) {
         if (requestId == null || requestId.isBlank()) {
             return;
         }
@@ -424,6 +429,7 @@ public class WhatsAppBridgeService {
                 case "REQUEST_PAIRING_CODE" -> executarRequestPairingCode(phoneNumber);
                 case "REFRESH_GROUPS" -> executarRefreshGroups();
                 case "SEND_TEST_MESSAGE" -> executarSendTestMessage();
+                case "SEND_TEST_DIRECT_MESSAGE" -> executarSendTestDirectMessage(phoneNumber, message);
                 case "LOGOUT_WHATSAPP" -> executarLogout();
                 default -> {
                     lastCommandStatus = "ERROR";
@@ -529,6 +535,25 @@ public class WhatsAppBridgeService {
         wahaService.enviarMensagemDeTeste();
         lastCommandStatus = "OK";
         lastCommandMessage = "Mensagem de teste enviada para o grupo!";
+    }
+
+    private void executarSendTestDirectMessage(String phoneNumber, String message) {
+        WahaService.SessionInfo current = wahaService.obterEstadoSessao();
+        sessionState = current.status();
+        if (!"WORKING".equals(current.status())) {
+            throw new IllegalStateException("O WhatsApp não está ligado neste momento.");
+        }
+        String normalizedPhone = WahaService.normalizarTelefoneParaEmparelhamento(phoneNumber);
+        if (message == null || message.isBlank()) {
+            throw new IllegalArgumentException("Indique a mensagem de teste a enviar.");
+        }
+        String cleanMessage = message.trim();
+        if (cleanMessage.length() > 500) {
+            throw new IllegalArgumentException("A mensagem não pode ultrapassar 500 caracteres.");
+        }
+        wahaService.enviarMensagemDireta(normalizedPhone, cleanMessage);
+        lastCommandStatus = "OK";
+        lastCommandMessage = "Mensagem de teste enviada para o WhatsApp +" + normalizedPhone + "!";
     }
 
     private void executarLogout() {

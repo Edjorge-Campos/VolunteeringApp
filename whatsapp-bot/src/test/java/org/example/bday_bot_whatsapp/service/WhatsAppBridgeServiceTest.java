@@ -120,4 +120,45 @@ class WhatsAppBridgeServiceTest {
         verify(wahaService, never()).enviarMensagemDeTeste();
         assertEquals("ERROR", bridgeService.getLastCommandStatus());
     }
+
+    @Test
+    void enviaMensagemDiretaDeTesteQuandoLigado() {
+        when(wahaService.obterEstadoSessao()).thenReturn(new WahaService.SessionInfo("WORKING", "351912345678@c.us", "Bot"));
+
+        bridgeService.processarComando(
+                "req-direct",
+                "SEND_TEST_DIRECT_MESSAGE",
+                "912 345 678",
+                "Teste de notificação",
+                Instant.now()
+        );
+
+        verify(wahaService).enviarMensagemDireta("351912345678", "Teste de notificação");
+        assertEquals("OK", bridgeService.getLastCommandStatus());
+    }
+
+    @Test
+    void rejeitaMensagemDiretaDeTesteQuandoDesligadoOuSemMensagem() {
+        when(wahaService.obterEstadoSessao()).thenReturn(new WahaService.SessionInfo("SCAN_QR_CODE", "", ""));
+        bridgeService.processarComando(
+                "req-direct-offline",
+                "SEND_TEST_DIRECT_MESSAGE",
+                "912345678",
+                "Olá",
+                Instant.now()
+        );
+        verify(wahaService, never()).enviarMensagemDireta(anyString(), anyString());
+        assertEquals("ERROR", bridgeService.getLastCommandStatus());
+
+        when(wahaService.obterEstadoSessao()).thenReturn(new WahaService.SessionInfo("WORKING", "351912345678@c.us", "Bot"));
+        bridgeService.processarComando(
+                "req-direct-empty",
+                "SEND_TEST_DIRECT_MESSAGE",
+                "912345678",
+                "   ",
+                Instant.now()
+        );
+        verify(wahaService, never()).enviarMensagemDireta(anyString(), anyString());
+        assertEquals("ERROR", bridgeService.getLastCommandStatus());
+    }
 }

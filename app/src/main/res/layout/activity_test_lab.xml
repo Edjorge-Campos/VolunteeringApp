@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/background"
@@ -81,7 +82,7 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- Card 2: Testar funcionalidades agora -->
+        <!-- Card 2: Notificações pontuais de teste -->
         <com.google.android.material.card.MaterialCardView
             style="@style/Widget.App.Card"
             android:layout_width="match_parent"
@@ -98,31 +99,128 @@
                     style="@style/TextAppearance.App.CardTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Testar funcionalidades agora" />
+                    android:text="Notificações pontuais de teste" />
+
+                <TextView
+                    style="@style/TextAppearance.App.CardBody"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="Envia uma notificação de teste para este telemóvel e/ou diretamente para o teu WhatsApp (não envia para o grupo da equipa)." />
+
+                <TextView
+                    style="@style/TextAppearance.App.FieldLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:layout_marginBottom="6dp"
+                    android:text="Tipo de teste" />
+
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_spinner_field"
+                    android:paddingEnd="8dp">
+
+                    <Spinner
+                        android:id="@+id/spinnerTestNotifPreset"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:contentDescription="Tipo de notificação de teste"
+                        android:popupBackground="@color/surface_elevated" />
+                </FrameLayout>
+
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.App.TextInputLayout.InCard"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:hint="Título">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/inputTestNotifTitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="textCapSentences"
+                        android:maxLength="100"
+                        android:singleLine="true"
+                        android:textColor="@color/text_primary"
+                        android:textSize="15sp" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.App.TextInputLayout.InCard"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:hint="Mensagem">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/inputTestNotifBody"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="top|start"
+                        android:inputType="textCapSentences|textMultiLine"
+                        android:maxLength="380"
+                        android:maxLines="4"
+                        android:minLines="2"
+                        android:textColor="@color/text_primary"
+                        android:textSize="15sp" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <CheckBox
+                    android:id="@+id/checkTestSendPhone"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:checked="true"
+                    android:text="Telemóvel (notificação local)"
+                    android:textColor="@color/text_primary"
+                    android:textSize="14sp" />
+
+                <CheckBox
+                    android:id="@+id/checkTestSendWhatsApp"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="WhatsApp (mensagem direta para o meu número)"
+                    android:textColor="@color/text_primary"
+                    android:textSize="14sp" />
+
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/layoutTestWhatsappPhone"
+                    style="@style/Widget.App.TextInputLayout.InCard"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:hint="Número WhatsApp"
+                    android:visibility="gone"
+                    app:placeholderText="@string/account_phone_hint"
+                    app:startIconDrawable="@drawable/ic_phone">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/inputTestWhatsappPhone"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="phone"
+                        android:textColor="@color/text_primary"
+                        android:textSize="15sp" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <TextView
+                    android:id="@+id/txtTestWhatsappBotState"
+                    style="@style/TextAppearance.App.CardBody"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:visibility="gone" />
 
                 <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnTestShiftReminder"
-                    style="@style/Widget.App.Button.Secondary"
+                    android:id="@+id/btnSendCustomTestNotification"
+                    style="@style/Widget.App.Button.Primary"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
-                    android:text="Testar lembrete de turno" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnTestLowAttendanceAlert"
-                    style="@style/Widget.App.Button.Secondary"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:text="Testar alerta das 16:00 (&lt; 3 voluntários)" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnOpenWhatsappSetupFromLab"
-                    style="@style/Widget.App.Button.Secondary"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:text="Abrir configuração WhatsApp" />
+                    android:text="Enviar notificação de teste" />
 
                 <TextView
                     android:id="@+id/testLabActionStatus"
@@ -131,6 +229,27 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
                     android:text="Pronto para testes rápidos." />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginVertical="16dp"
+                    android:background="@color/divider" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnTestLowAttendanceAlert"
+                    style="@style/Widget.App.Button.Secondary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Verificar turnos reais de hoje (16:00)" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnOpenWhatsappSetupFromLab"
+                    style="@style/Widget.App.Button.Secondary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="Abrir configuração WhatsApp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

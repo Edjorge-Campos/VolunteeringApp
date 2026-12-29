@@ -79,4 +79,14 @@ class WahaServiceTest {
         withDefault.setActiveGroupId("");
         assertEquals("999@g.us", withDefault.getGroupId());
     }
+
+    @Test
+    void enviarMensagemDiretaRejeitaTelefoneOuMensagemInvalidos() {
+        CloseableHttpClient client = mock(CloseableHttpClient.class);
+        WahaService service = new WahaService("http://localhost:3000", "key", "default", "", client);
+
+        assertThrows(IllegalArgumentException.class, () -> service.enviarMensagemDireta("123", "Olá"));
+        assertThrows(IllegalArgumentException.class, () -> service.enviarMensagemDireta("912345678", "   "));
+        assertThrows(IllegalArgumentException.class, () -> service.enviarMensagemDireta("912345678", "a".repeat(501)));
+    }
 }

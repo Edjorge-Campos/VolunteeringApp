@@ -140,17 +140,32 @@ service cloud.firestore {
 
     function validWhatsAppCommand(data) {
       return data.keys().hasAll(["requestId", "action", "phoneNumber", "requestedBy", "requestedAt"])
-        && data.keys().hasOnly(["requestId", "action", "phoneNumber", "requestedBy", "requestedAt"])
+        && data.keys().hasOnly(["requestId", "action", "phoneNumber", "message", "requestedBy", "requestedAt"])
         && data.requestId is string
         && data.requestId.size() >= 1
         && data.requestId.size() <= 64
         && data.action is string
-        && data.action in ["START_QR", "REQUEST_PAIRING_CODE", "REFRESH_GROUPS", "SEND_TEST_MESSAGE", "LOGOUT_WHATSAPP"]
-        && data.phoneNumber is string
-        && (data.action == "REQUEST_PAIRING_CODE" ? data.phoneNumber.matches("^[0-9]{9,15}$") : data.phoneNumber == "")
         && data.requestedBy is string
         && data.requestedBy == request.auth.uid
-        && data.requestedAt == request.time;
+        && data.requestedAt == request.time
+        && (
+          (
+            data.action in ["START_QR", "REQUEST_PAIRING_CODE", "REFRESH_GROUPS", "SEND_TEST_MESSAGE", "LOGOUT_WHATSAPP"]
+            && !data.keys().hasAny(["message"])
+            && data.phoneNumber is string
+            && (data.action == "REQUEST_PAIRING_CODE" ? data.phoneNumber.matches("^[0-9]{9,15}$") : data.phoneNumber == "")
+          )
+          || (
+            isTester()
+            && data.action == "SEND_TEST_DIRECT_MESSAGE"
+            && data.phoneNumber is string
+            && data.phoneNumber.matches("^[0-9]{9,15}$")
+            && data.keys().hasAll(["message"])
+            && data.message is string
+            && data.message.size() >= 1
+            && data.message.size() <= 500
+          )
+        );
     }
 
     // Regras por coleção.

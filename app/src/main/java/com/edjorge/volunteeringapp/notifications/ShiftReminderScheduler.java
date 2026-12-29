@@ -18,6 +18,7 @@ import com.edjorge.volunteeringapp.R;
 import com.edjorge.volunteeringapp.domain.ShiftReminderCalculator;
 import com.edjorge.volunteeringapp.model.Shift;
 import com.edjorge.volunteeringapp.model.enums.Weekday;
+import com.edjorge.volunteeringapp.ui.roster.ShiftRosterActivity;
 import com.edjorge.volunteeringapp.ui.schedule.SchedulePage;
 
 import java.util.ArrayList;
@@ -145,29 +146,56 @@ public final class ShiftReminderScheduler {
     }
 
     public static boolean sendTestReminderNotification(Context context) {
+        return sendCustomTestNotification(
+                context,
+                "Lembrete de turno (teste)",
+                "Notificação de teste — toca para abrir os turnos.",
+                false
+        );
+    }
+
+    public static boolean sendCustomTestNotification(
+            Context context,
+            String title,
+            String body,
+            boolean highPriority
+    ) {
         Context appContext = context.getApplicationContext();
-        ensureNotificationChannel(appContext);
+        String channelId = highPriority ? AdminLowAttendanceScheduler.CHANNEL_ID : CHANNEL_ID;
+        if (highPriority) {
+            AdminLowAttendanceScheduler.ensureNotificationChannel(appContext);
+        } else {
+            ensureNotificationChannel(appContext);
+        }
         NotificationManagerCompat notificationManager = NotificationManagerCompat.from(appContext);
         if (!hasNotificationPermission(appContext) || !notificationManager.areNotificationsEnabled()) {
             return false;
         }
-        Intent openSchedule = new Intent(appContext, SchedulePage.class);
-        openSchedule.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        String cleanTitle = title == null ? "" : title.trim();
+        String cleanBody = body == null ? "" : body.trim();
+        int notificationId = 9_100 + (int) (Math.abs(System.currentTimeMillis()) % 899);
+
+        Intent targetIntent = new Intent(
+                appContext,
+                highPriority ? ShiftRosterActivity.class : SchedulePage.class
+        );
+        targetIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent contentIntent = PendingIntent.getActivity(
                 appContext,
-                9_099,
-                openSchedule,
+                notificationId,
+                targetIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
-        NotificationCompat.Builder builder = new NotificationCompat.Builder(appContext, CHANNEL_ID)
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(appContext, channelId)
                 .setSmallIcon(R.drawable.ic_clock)
-                .setContentTitle("Lembrete de turno (teste)")
-                .setContentText("Notificação de teste — toca para abrir os turnos.")
-                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                .setContentTitle(cleanTitle)
+                .setContentText(cleanBody)
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(cleanBody))
+                .setPriority(highPriority ? NotificationCompat.PRIORITY_HIGH : NotificationCompat.PRIORITY_DEFAULT)
                 .setAutoCancel(true)
                 .setContentIntent(contentIntent);
         try {
-            notificationManager.notify(9_099, builder.build());
+            notificationManager.notify(notificationId, builder.build());
             return true;
         } catch (SecurityException ignored) {
             return false;

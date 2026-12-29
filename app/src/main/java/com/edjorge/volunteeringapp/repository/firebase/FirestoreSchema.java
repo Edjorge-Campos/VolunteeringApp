@@ -118,6 +118,7 @@ public final class FirestoreSchema {
         public static final String FIELD_REQUEST_ID = "requestId";
         public static final String FIELD_ACTION = "action";
         public static final String FIELD_PHONE_NUMBER = "phoneNumber";
+        public static final String FIELD_MESSAGE = "message";
         public static final String FIELD_REQUESTED_BY = "requestedBy";
         public static final String FIELD_REQUESTED_AT = "requestedAt";
 
