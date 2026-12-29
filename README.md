@@ -77,6 +77,11 @@ flowchart LR
    ```
 3. Run unit tests:
    ```bash
+   # Firestore security rules (Firebase Emulator)
+   # Requires Node.js 24.12+ and Java 21+
+   npm ci
+   npm run test:firestore
+
    # Android unit tests
    ./gradlew testDebugUnitTest
 
